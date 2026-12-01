@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { sfx } from "../state/audio";
 import type { ChallengeView } from "../../../shared/challenge";
 import type { TimerView } from "../../../shared/game-events";
 import { STEP_DELTA } from "../../../shared/game-events";
@@ -18,6 +19,18 @@ function ChallengeClock({ timer, clockOffset }: { timer: TimerView; clockOffset:
     const interval = window.setInterval(() => setNow(Date.now()), 200);
     return () => clearInterval(interval);
   }, [timer.status, timer.endsAt]);
+  const remainingNow = Math.max(0, timer.status === "RUNNING" && timer.endsAt !== null
+    ? timer.endsAt - now - clockOffset : timer.remainingMs);
+  const secondsNow = Math.ceil(remainingNow / 1000);
+  // Soft tick through the last five seconds, then one bell. Nothing on a refresh mid-count.
+  const heard = useRef<number | null>(null);
+  useEffect(() => {
+    const previous = heard.current;
+    heard.current = secondsNow;
+    if (previous === null || previous === secondsNow || !timer.durationMs) return;
+    if (timer.status === "RUNNING" && secondsNow >= 1 && secondsNow <= 5) sfx.tick();
+    if (secondsNow === 0 && previous > 0) sfx.timesUp();
+  }, [secondsNow, timer.status, timer.durationMs]);
   if (!timer.durationMs) return null;
   const remaining = Math.max(0, timer.status === "RUNNING" && timer.endsAt !== null
     ? timer.endsAt - now - clockOffset : timer.remainingMs);

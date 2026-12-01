@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { BIOMES } from "../../../shared/board";
-import { type HostCommand, type HostSnapshot } from "../../../shared/game-events";
+import { DEFAULT_VOLUME, SOUNDBOARD, type HostCommand, type HostSnapshot } from "../../../shared/game-events";
 import { ART, Art, Die, PawnDot } from "../components/common";
 import { useSocialRoom } from "../network/social";
 import { ChallengePanel } from "./ChallengePanel";
@@ -84,6 +84,27 @@ function GameTurn({ state, dispatch, offset }: HostControls & {offset: number}) 
   }
 }
 
+const padLabel: Record<string, string> = { drumroll: "🥁 Drumroll", applause: "👏 Applause", aww: "🥺 Aww", ding: "🔔 Ding" };
+
+/** Plays a sound on the TV. Not game state: nothing to undo, nothing saved. */
+function Soundboard({ state, dispatch, play }: HostControls & { play: (name: string) => void }) {
+  const saved = Math.round((state.settings.volume ?? DEFAULT_VOLUME) * 100);
+  const [level, setLevel] = useState(saved);
+  useEffect(() => setLevel(saved), [saved]);
+  const commit = () => { if (level !== saved) void dispatch({ type: "settings", volume: level / 100 }); };
+  return <details className="card host-details host-sounds">
+    <summary>Sound effects <small>TV volume {saved}%</small></summary>
+    <div className="host-pads">{SOUNDBOARD.map(name =>
+      <button key={name} type="button" className="btn" onClick={() => play(name)}>{padLabel[name]}</button>)}
+    </div>
+    <label className="field host-volume">TV volume
+      <input type="range" min="0" max="100" step="5" value={level} onChange={e => setLevel(Number(e.target.value))}
+        onPointerUp={commit} onKeyUp={commit} onBlur={commit} aria-valuetext={level + "%"}/>
+    </label>
+    <p className="host-caption-plain">Silent? Click “Sound off” on the TV once to switch sound on.</p>
+  </details>;
+}
+
 function Header({ state, regionName }: { state: HostSnapshot; regionName?: string }) {
   const active = state.teams.find(t => t.id === state.activeTeamId);
   return <header className="phone-top host-bar">
@@ -119,6 +140,7 @@ export function HostApp() {
       {!room.connected && <div className="reminder" role="status">Connecting to the room…</div>}
       {state ? <fieldset className="host-controls col" disabled={!room.connected || busy} aria-busy={busy}>
         <GameTurn state={state} dispatch={dispatch} offset={room.clockOffset}/>
+        <Soundboard state={state} dispatch={dispatch} play={name => void room.playSound(name)}/>
         <Recovery state={state} dispatch={dispatch}/>
       </fieldset> : <PairHost room={room}/>}
     </div>

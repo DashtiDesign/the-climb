@@ -165,6 +165,19 @@ describe("social challenge library", () => {
     decider.act("correct"); expect(decider.s.done).toBe(true);
   });
 
+  it("emits one sound cue per scored answer and none for neutral taps", () => {
+    const t = turn("trivia","YELLOW");
+    expect(t.tv().cue).toBeNull();
+    t.act("correct"); expect(t.tv().cue).toEqual({ seq: 1, kind: "correct" });
+    t.act("reveal"); expect(t.tv().cue).toEqual({ seq: 1, kind: "correct" });
+    t.act("incorrect"); expect(t.tv().cue).toEqual({ seq: 2, kind: "wrong" });
+    const charades = turn("charades");
+    charades.act("skip"); expect(charades.tv().cue).toBeNull();
+    const hl = turn("higher_lower","RED");
+    const [a,b] = comparisons[0].items;
+    hl.act(b[1] > a[1] ? "lower" : "higher"); expect(hl.tv().cue?.kind).toBe("wrong");
+  });
+
   it("keeps all four Connection clues public and advances between adjudicated sets", () => {
     const t = turn("the_connection","YELLOW");
     const first = t.tv().items;

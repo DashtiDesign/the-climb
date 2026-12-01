@@ -14,6 +14,8 @@ export interface ChallengeView {
   scale: { left: string; right: string; guess: number | null; target: number | null } | null;
   /** Result of the question just answered, kept on screen after the game moves on. */
   previous: string | null;
+  /** Bumps each time the host scores an answer, so the TV can play a soft ding or bonk once. */
+  cue: { seq: number; kind: "correct" | "wrong" } | null;
 }
 
 export interface ChallengeAction { action: string; value?: number }

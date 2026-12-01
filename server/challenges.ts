@@ -58,6 +58,7 @@ export interface ChallengeSession {
   target: number | null; guess: number | null; bid: number;
   side: "Active team" | "Opponent"; delivering: boolean; call: "higher" | "lower" | null;
   previous?: string | null;
+  cue?: { seq: number; kind: "correct" | "wrong" };
 }
 function photoAvailable(index: number) {
   return photos[index].files.every(file => existsSync(fileURLToPath(new URL(`../public/assets/crops/${file}.webp`, import.meta.url))));
@@ -137,7 +138,7 @@ function describe(s: ChallengeSession): { view: ChallengeView; clue:string|null;
   const { id, pack, tier, index, score } = s;
   const f = challengeFormats[id];
   const { goal, target, seconds } = f.levels[tier];
-  const view: ChallengeView = {id,name:f.name,rules:f.rules,goal,prompt:"",items:[],progress:"",reveal:null,image:null,durationSeconds:seconds,scale:null,previous:null};
+  const view: ChallengeView = {id,name:f.name,rules:f.rules,goal,prompt:"",items:[],progress:"",reveal:null,image:null,durationSeconds:seconds,scale:null,previous:null,cue:s.cue ?? null};
   let clue: string | null = null;
   let notes: string | null = null;
   switch (id) {
@@ -331,7 +332,20 @@ export function applyChallengeAction(s: ChallengeSession, payload: ChallengeActi
       } else s.done = s.score >= (id === "the_auction" ? s.bid : target);
       break;
   }
+  const kind = cueFor(s, control.action, value);
+  if (kind) s.cue = { seq: (s.cue?.seq ?? 0) + 1, kind };
   return {resetTimer};
+}
+function cueFor(s: ChallengeSession, action: string, value?: number): "correct" | "wrong" | null {
+  switch (action) {
+    case "correct": case "match": return "correct";
+    case "incorrect": return "wrong";
+    // A wrong call resets the streak to 0; any right call leaves it above 0.
+    case "higher": case "lower": return s.score > 0 ? "correct" : "wrong";
+    case "guess": return Math.abs((s.target ?? 0) - (value ?? 0)) <= challengeFormats[s.id].levels[s.tier].target ? "correct" : "wrong";
+    case "next": return s.id === "same_brain" ? "wrong" : s.id === "category_battle" ? "correct" : null;
+    default: return null;
+  }
 }
 
 export function validateChallenges(): string[] {

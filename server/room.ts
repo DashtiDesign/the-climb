@@ -385,7 +385,11 @@ export class Room {
         s.turnOrder = [...command.teamIds];
         break;
       case "settings":
-        check(["reducedMotion", "highContrast", "muted"].some(key => Object.hasOwn(command, key)), "Choose a display setting.");
+        check(["reducedMotion", "highContrast", "muted", "volume"].some(key => Object.hasOwn(command, key)), "Choose a display setting.");
+        if (command.volume !== undefined) {
+          check(typeof command.volume === "number" && Number.isFinite(command.volume) && command.volume >= 0 && command.volume <= 1, "Volume must be between 0 and 1.");
+          s.settings.volume = Math.round(command.volume * 100) / 100;
+        }
         for (const key of ["reducedMotion", "highContrast", "muted"] as const) {
           if (command[key] !== undefined) {
             check(typeof command[key] === "boolean", "Invalid setting.");

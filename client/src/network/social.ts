@@ -3,6 +3,7 @@ import type { Socket } from "socket.io-client";
 import type { RoomSnapshot, HostSnapshot, AckResponse } from "../../../shared/game-events";
 import { createSocket, emitAck, makeIntentId } from "./socket";
 import { saveSession, readSession, type Session } from "../state/session";
+import { soundboard } from "../state/audio";
 
 type Role = "host" | "tv";
 type Presence = { hostPaired: boolean; hostOnline: boolean; credential: string | null };
@@ -65,6 +66,7 @@ export function useSocialRoom(role: Role) {
     socket.on("room:snapshot", receive);
     socket.on("room:private", (s: HostSnapshot) => { receive(s); if (current.current === s) setPrivate(s); });
     socket.on("room:pairing", setInfo);
+    if (role === "tv") socket.on("room:sound", (p: { name?: string }) => { if (p?.name && soundboard[p.name]) soundboard[p.name](); });
     socket.on("disconnect", () => setConnected(false));
     socket.on("connect_error", () => setConnected(false));
     socket.on("connect", async () => {
@@ -104,9 +106,14 @@ export function useSocialRoom(role: Role) {
     return result;
   }, [role]);
 
+  const playSound = useCallback(async (name: string) => {
+    if (role !== "host" || !transport.current?.connected) return;
+    await emitAck(transport.current, "host:sound", { name });
+  }, [role]);
+
   const roomCode = snapshot?.roomCode || routeCode;
   const path = info.credential && roomCode ? "/host/" + roomCode + "#pair=" + info.credential : null;
-  return { snapshot, privateState, connected, error, roomCode, clockOffset, pair, send,
+  return { snapshot, privateState, connected, error, roomCode, clockOffset, pair, send, playSound,
     hostOnline: info.hostOnline, hostPaired: info.hostPaired,
     pairingUrl: path && origin + path, localPairingUrl: path && location.origin + path };
 }

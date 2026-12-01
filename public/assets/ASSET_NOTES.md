@@ -44,3 +44,10 @@ Each subject has three crops cut from its one photograph, tightest first, plus a
 The interface preserves text or simple visual fallbacks when artwork fails. A missing challenge photograph can be replaced by the host. The Three.js scene uses original geometry in `client/src/world/` and falls back to the same board in 2D.
 
 The seven images in `biomes/` are local renders of the playable scenery. The map renderer uses the corresponding orthographic camera to place live team markers and colored tiles. Rebuild these images and camera projections with `npm run bake:maps` after changing the world. This requires Chromium through Playwright or `CHROMIUM_PATH`.
+
+## Sound effects
+
+`sfx/*.mp3` are short cues generated on 1 December 2026 with Weave's CassetteAI sound-effects model (28 credits), briefed as soft and warm with no buzzers or horns: dice, challenge start, countdown tick, time's-up bell, correct, pass, fail, win, and the host soundboard's drumroll, applause and aww. Each is trimmed, faded, levelled to about -25 dB RMS with a -6 dB peak ceiling, and encoded as 96 kbps mono MP3 (232 KB in total).
+
+Three generated cues were rejected: the wrong-answer sound was harsh, the card flip and the crowd "ooh" were too faint to use. The wrong answer and card flip are soft tones synthesised in `client/src/state/audio.ts`, which also covers any file that fails to load. Everything plays through one master volume the host sets from the phone.
+

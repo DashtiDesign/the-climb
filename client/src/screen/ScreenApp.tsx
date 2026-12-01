@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { BIOMES } from "../../../shared/board";
-import { STEP_DELTA, type Phase, type RoomSnapshot, type Team } from "../../../shared/game-events";
+import { DEFAULT_VOLUME, STEP_DELTA, type Phase, type RoomSnapshot, type Team } from "../../../shared/game-events";
 import { WorldStage, type RendererStatus } from "../components/WorldStage";
 import { Confetti } from "../components/Board2D";
 import { ART, Art, Die, PawnDot } from "../components/common";
 import { useSocialRoom } from "../network/social";
-import { setMuted, sfx, startBiomeAmbience } from "../state/audio";
+import { setMuted, setVolume, sfx, startBiomeAmbience } from "../state/audio";
 import { ChallengePanel } from "./ChallengePanel";
 import { Difficulty, TIERS } from "./Difficulty";
 import { ForfeitPanel } from "./ForfeitPanel";
@@ -129,6 +129,21 @@ export function ScreenApp() {
   const [renderer, setRenderer] = useState<RendererStatus>({ mode: "loading", detail: "" });
   const previous = useRef<string | null>(null);
   useEffect(() => setMuted(!sound || !!snap?.settings.muted), [sound, snap?.settings.muted]);
+  useEffect(() => setVolume(snap?.settings.volume ?? DEFAULT_VOLUME), [snap?.settings.volume]);
+  // One soft cue per scored answer, and a swish when a forfeit card turns over.
+  const cueKey = useRef<string | null>(null);
+  const cue = snap?.challenge?.cue;
+  useEffect(() => {
+    const key = cue ? `${snap?.turnNumber}/${snap?.challenge?.id}/${cue.seq}` : null;
+    if (key && cueKey.current !== null && key !== cueKey.current) (cue!.kind === "correct" ? sfx.correct : sfx.wrong)();
+    cueKey.current = key ?? cueKey.current ?? "";
+  }, [cue?.seq, cue?.kind, snap?.challenge?.id, snap?.turnNumber]);
+  const cardKey = useRef<string | null | undefined>(undefined);
+  const drawn = snap?.forfeit?.card?.id ?? null;
+  useEffect(() => {
+    if (cardKey.current !== undefined && drawn && drawn !== cardKey.current) sfx.card();
+    cardKey.current = drawn;
+  }, [drawn]);
   useEffect(() => {
     if (!snap) return;
     const key = [snap.roomCode, snap.turnNumber, snap.phase].join("/");
@@ -138,6 +153,7 @@ export function ScreenApp() {
     if (first) return;
     if (snap.phase === "WAITING_FOR_ROLL") sfx.turn();
     if (snap.phase === "ROLL_ACCEPTED") sfx.dice();
+    if (snap.phase === "CHALLENGE_ACTIVE") sfx.start();
     if (snap.phase === "CHALLENGE_RESULT") {
       if (snap.outcome === "SUCCESS") sfx.success();
       if (snap.outcome === "FAILURE") sfx.failure();

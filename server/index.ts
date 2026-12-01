@@ -6,6 +6,7 @@ import { dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Server } from "socket.io";
 import { RoomStore, matches, hash, type SessionRoom } from "./room-store";
+import { SOUNDBOARD } from "../shared/game-events";
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "0.0.0.0";
@@ -108,6 +109,18 @@ io.on("connection", socket => {
       snapshot();
       ack({ ok: false, error: "The command could not be saved. Check the current turn." });
     }
+  });
+  // Soundboard: a passing effect for the TV, not game state. Nothing is saved or undone.
+  let lastSound = 0;
+  socket.on("host:sound", (p, ack) => {
+    if (typeof ack !== "function") return;
+    if (role !== "host" || !record) return ack({ ok: false, error: "Host pairing required." });
+    if (!SOUNDBOARD.includes(p?.name)) return ack({ ok: false, error: "Unknown sound." });
+    const now = Date.now();
+    if (now - lastSound < 400) return ack({ ok: true, duplicate: true });
+    lastSound = now;
+    io.to(channel("tv", record.room.code)).emit("room:sound", { name: p.name });
+    ack({ ok: true });
   });
   socket.on("room:resync", snapshot);
   socket.on("disconnect", () => { if (record) presence(record); });

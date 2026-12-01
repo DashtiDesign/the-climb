@@ -154,6 +154,11 @@
 .host-choice small { font-weight: 800; color: var(--ink-soft); }
 .host-forfeit-alt { margin-top: 4px; }
 
+.host-pads { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+.host-pads .btn { min-height: 56px; margin: 0; }
+.host-volume { margin-top: 14px; color: var(--ink); font-weight: 900; }
+.host-volume input[type=range] { width: 100%; accent-color: var(--violet); min-height: 32px; }
+.host-caption-plain { margin-top: 8px !important; font-size: .9rem; color: var(--ink-soft); }
 .host-next { display: flex; align-items: center; gap: 10px; background: #fff3c4; border-radius: 16px; padding: 10px 12px; }
 .host-next b { display: block; font-size: 1.15rem; }
 .host-standings { margin: 0; padding-left: 1.75rem; }

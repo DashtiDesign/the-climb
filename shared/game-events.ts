@@ -29,7 +29,12 @@ export interface Team {
   memberCount?: number;
   tileIndex: number;
 }
-export interface Settings { reducedMotion: boolean; highContrast: boolean; muted: boolean }
+export interface Settings { reducedMotion: boolean; highContrast: boolean; muted: boolean; volume?: number }
+/** TV volume when a room has not set one (older saves too). */
+export const DEFAULT_VOLUME = 0.7;
+/** Sounds the host can play on the TV from the soundboard. */
+export const SOUNDBOARD = ["drumroll", "applause", "aww", "ding"] as const;
+export type SoundboardSound = (typeof SOUNDBOARD)[number];
 export interface TimerView {
   status: "IDLE" | "RUNNING" | "PAUSED" | "EXPIRED";
   durationMs: number;
@@ -81,7 +86,7 @@ export type HostCommand =
   | { type: "team-upsert"; teamId?: string; name: string; color?: PawnColorId; memberCount?: number }
   | { type: "team-remove"; teamId: string }
   | { type: "team-reorder"; teamIds: string[] }
-  | { type: "settings"; reducedMotion?: boolean; highContrast?: boolean; muted?: boolean }
+  | { type: "settings"; reducedMotion?: boolean; highContrast?: boolean; muted?: boolean; volume?: number }
   | { type: "configure-deck"; disabledCardIds: string[] }
   | { type: "start" | "challenge-start" | "challenge-replace" | "challenge-skip" | "next-team" | "pause" | "resume" | "undo" | "end" | "restart" }
   | { type: "submit-roll"; value: number }

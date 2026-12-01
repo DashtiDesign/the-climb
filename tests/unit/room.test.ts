@@ -50,6 +50,16 @@ function setup() {
   return { room, scheduler, snap, send, apply, start, reach, roll };
 }
 
+describe("TV volume setting", () => {
+  it("stores a 0 to 1 volume and rejects anything else", () => {
+    const t = setup();
+    t.apply({ type: "settings", volume: 0.35 });
+    expect(t.snap().settings.volume).toBe(0.35);
+    for (const volume of [-0.1, 1.5, Number.NaN]) expect(t.send({ type: "settings", volume }).ok).toBe(false);
+    expect(t.snap().settings.volume).toBe(0.35);
+  });
+});
+
 describe("host setup and physical roll", () => {
   it("supports a flexible roster, repeated mascots, edits and a stable customized turn order", () => {
     const t = setup();
