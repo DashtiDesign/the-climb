@@ -113,7 +113,6 @@
 .host-forfeit { border-top: 6px solid var(--tier, var(--card-edge)); }
 .host-card-back { width: 62px; height: auto; flex: none; transform: rotate(-6deg); filter: drop-shadow(0 4px 4px rgba(42,31,92,.2)); }
 .host-guidance { font-size: .95rem; color: var(--ink-soft); background: var(--cream); border-radius: 12px; padding: 10px 12px; }
-.host-consent { background: var(--cream); border-radius: 14px; padding: 6px 12px; }
 .host-choices { display: flex; flex-direction: column; gap: 8px; }
 .host-choice {
   appearance: none; text-align: left; font: inherit; color: var(--ink); cursor: pointer;

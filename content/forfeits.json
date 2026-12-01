@@ -9,8 +9,7 @@
       "Mild sauce"
     ],
     "guidance": "Use ordinary wings at an agreed heat. Check allergies first, avoid extreme extracts and ask before each serving.",
-    "ongoing": false,
-    "requiresConsent": true
+    "ongoing": false
   },
   {
     "id": "green_face_art",
@@ -21,8 +20,7 @@
       "Washable face paint"
     ],
     "guidance": "Ask before touching or painting. Use washable face paint.",
-    "ongoing": false,
-    "requiresConsent": true
+    "ongoing": false
   },
   {
     "id": "green_wall_sit",
@@ -31,8 +29,7 @@
     "task": "Hold a wall sit for 30 seconds.",
     "supplies": [],
     "guidance": "Ask whether this is comfortable to do. Stop at any time or choose a substitute.",
-    "ongoing": false,
-    "requiresConsent": true
+    "ongoing": false
   },
   {
     "id": "green_exposed",
@@ -41,8 +38,7 @@
     "task": "Show an embarrassing old photo of yourself that you choose.",
     "supplies": [],
     "guidance": "The participant chooses what to show and can pass. Keep the photo on their own device.",
-    "ongoing": false,
-    "requiresConsent": true
+    "ongoing": false
   },
   {
     "id": "green_baby_photo",
@@ -51,8 +47,7 @@
     "task": "Recreate your childhood photo.",
     "supplies": [],
     "guidance": "The participant chooses the pose. Ask before photographing or sharing it.",
-    "ongoing": false,
-    "requiresConsent": true
+    "ongoing": false
   },
   {
     "id": "green_hat",
@@ -63,8 +58,7 @@
       "Household clothes or accessories"
     ],
     "guidance": "Choose a comfortable, removable item that leaves vision and balance clear.",
-    "ongoing": true,
-    "requiresConsent": true
+    "ongoing": true
   },
   {
     "id": "green_t_rex",
@@ -73,8 +67,7 @@
     "task": "Keep your elbows tucked against your body until your next turn.",
     "supplies": [],
     "guidance": "Release the pose or remove the item whenever hands or balance are needed. A new hand restriction replaces the previous one.",
-    "ongoing": true,
-    "requiresConsent": true
+    "ongoing": true
   },
   {
     "id": "green_moustache",
@@ -85,8 +78,7 @@
       "Washable face paint"
     ],
     "guidance": "Ask before touching or painting. Use washable face paint.",
-    "ongoing": false,
-    "requiresConsent": true
+    "ongoing": false
   },
   {
     "id": "green_handcuffs",
@@ -95,8 +87,7 @@
     "task": "Keep one hand behind your back until your next turn. No actual restraint.",
     "supplies": [],
     "guidance": "Release the pose or remove the item whenever hands or balance are needed. A new hand restriction replaces the previous one.",
-    "ongoing": true,
-    "requiresConsent": true
+    "ongoing": true
   },
   {
     "id": "yellow_medium_wing",
@@ -108,8 +99,7 @@
       "Medium sauce"
     ],
     "guidance": "Use ordinary wings at an agreed heat. Check allergies first, avoid extreme extracts and ask before each serving.",
-    "ongoing": false,
-    "requiresConsent": true
+    "ongoing": false
   },
   {
     "id": "yellow_makeover",
@@ -120,8 +110,7 @@
       "Makeup"
     ],
     "guidance": "Agree on the look and products before anyone touches the participant.",
-    "ongoing": false,
-    "requiresConsent": true
+    "ongoing": false
   },
   {
     "id": "yellow_barbershop",
@@ -132,8 +121,7 @@
       "Temporary hair products or hair ties"
     ],
     "guidance": "Agree on the look and products before anyone touches the participant.",
-    "ongoing": false,
-    "requiresConsent": true
+    "ongoing": false
   },
   {
     "id": "yellow_push_ups",
@@ -142,8 +130,7 @@
     "task": "Complete 15 push-ups.",
     "supplies": [],
     "guidance": "Ask whether this is comfortable to do. Stop at any time or choose a substitute.",
-    "ongoing": false,
-    "requiresConsent": true
+    "ongoing": false
   },
   {
     "id": "yellow_group_photo",
@@ -152,8 +139,7 @@
     "task": "An approved ridiculous photo of you becomes the main WhatsApp group picture.",
     "supplies": [],
     "guidance": "Obtain everyone's approval before taking or sharing a photo. If the group agrees, change the main WhatsApp group picture manually.",
-    "ongoing": false,
-    "requiresConsent": true
+    "ongoing": false
   },
   {
     "id": "yellow_human_billboard",
@@ -166,8 +152,7 @@
       "Tape"
     ],
     "guidance": "Agree on the message. Attach the paper to clothing and remove it whenever needed.",
-    "ongoing": true,
-    "requiresConsent": true
+    "ongoing": true
   },
   {
     "id": "yellow_sock_puppet",
@@ -178,8 +163,7 @@
       "Clean socks"
     ],
     "guidance": "Release the pose or remove the item whenever hands or balance are needed. A new hand restriction replaces the previous one.",
-    "ongoing": true,
-    "requiresConsent": true
+    "ongoing": true
   },
   {
     "id": "yellow_fashion_disaster",
@@ -190,8 +174,7 @@
       "Household clothes or accessories"
     ],
     "guidance": "Agree on the outfit before trying anything on.",
-    "ongoing": false,
-    "requiresConsent": true
+    "ongoing": false
   },
   {
     "id": "red_hot_wing",
@@ -203,8 +186,7 @@
       "Hot sauce"
     ],
     "guidance": "Use ordinary wings at an agreed heat. Check allergies first, avoid extreme extracts and ask before each serving.",
-    "ongoing": false,
-    "requiresConsent": true
+    "ongoing": false
   },
   {
     "id": "red_double_trouble",
@@ -216,8 +198,7 @@
       "Hot sauce"
     ],
     "guidance": "Nominate two different people and ask each of them before serving. Use ordinary wings at an agreed heat. Check allergies first, avoid extreme extracts and ask before each serving.",
-    "ongoing": false,
-    "requiresConsent": true
+    "ongoing": false
   },
   {
     "id": "red_wax_strip",
@@ -228,8 +209,7 @@
       "Skin-safe wax strips"
     ],
     "guidance": "Ask the participant for explicit agreement first. Use skin-safe wax according to its instructions.",
-    "ongoing": false,
-    "requiresConsent": true
+    "ongoing": false
   },
   {
     "id": "red_deluxe_makeover",
@@ -242,8 +222,7 @@
       "Household clothes or accessories"
     ],
     "guidance": "Agree on the look and products before anyone touches the participant.",
-    "ongoing": false,
-    "requiresConsent": true
+    "ongoing": false
   },
   {
     "id": "red_plank",
@@ -252,8 +231,7 @@
     "task": "Hold a plank for 30 seconds.",
     "supplies": [],
     "guidance": "Ask whether this is comfortable to do. Stop at any time or choose a substitute.",
-    "ongoing": false,
-    "requiresConsent": true
+    "ongoing": false
   },
   {
     "id": "red_wall_of_shame",
@@ -262,8 +240,7 @@
     "task": "Opponents stage an embarrassing team photo, with approval.",
     "supplies": [],
     "guidance": "Obtain everyone's approval before taking or sharing a photo.",
-    "ongoing": false,
-    "requiresConsent": true
+    "ongoing": false
   },
   {
     "id": "red_double_punishment",
@@ -272,8 +249,7 @@
     "task": "Draw and complete two Green cards.",
     "supplies": [],
     "guidance": "Draw each Green card in turn. Each participant can substitute or waive their task.",
-    "ongoing": false,
-    "requiresConsent": false
+    "ongoing": false
   },
   {
     "id": "red_peoples_choice",
@@ -282,8 +258,7 @@
     "task": "Opponents choose an available forfeit from the Red deck.",
     "supplies": [],
     "guidance": "Read the available choices to the opponents. Confirm their verbal selection.",
-    "ongoing": false,
-    "requiresConsent": false
+    "ongoing": false
   },
   {
     "id": "red_interrogation",
@@ -292,7 +267,6 @@
     "task": "Answer three embarrassing questions chosen by opponents, with the option to pass on any or all of them.",
     "supplies": [],
     "guidance": "Ask permission before starting. Passing on any question completes that part of the card.",
-    "ongoing": false,
-    "requiresConsent": true
+    "ongoing": false
   }
 ]

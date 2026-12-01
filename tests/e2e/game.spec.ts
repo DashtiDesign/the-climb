@@ -71,7 +71,6 @@ test("two teams complete a three-color race with one host phone and a TV", async
     await expect(tv.locator(".show-standings li").filter({hasText:"Waves"})).toContainText("Tile 2");
     await host.reload();
     await expect(host.getByRole("heading",{name:"The Plank",exact:true})).toBeVisible();
-    await host.getByLabel("The participant has agreed.").check();
     await host.getByRole("button",{name:"Complete forfeit",exact:true}).click();
     await host.getByRole("button",{name:"Next team",exact:true}).click();
 

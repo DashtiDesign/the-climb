@@ -35,7 +35,6 @@ export function ForfeitPanel({ forfeit, tier }: { forfeit: ForfeitView | null; t
           </div>
           <h1>{card.name}</h1>
           <p>{card.task}</p>
-          {card.requiresConsent && <div className="show-note">Only with the player’s agreement</div>}
         </article>
       </div>
     </div> : <div className="show-forfeit-wait">
@@ -43,6 +42,6 @@ export function ForfeitPanel({ forfeit, tier }: { forfeit: ForfeitView | null; t
       <p>{status === "EMPTY" ? "The host will waive this one." : `The host draws from the ${tierName(drawTier)} deck.`}</p>
     </div>}
     <p className="show-footnote">{status === "CHOICE" ? "Opponents, pick a Red card out loud. The host confirms it." :
-      card ? "Not up for it? Ask the host to swap or waive it. The move back still counts." : "Lost the challenge, so draw a card."}</p>
+      card ? "Complete it before the next team rolls." : "Lost the challenge, so draw a card."}</p>
   </section>;
 }

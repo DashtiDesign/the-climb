@@ -6,26 +6,21 @@ import { tierName, type Dispatch } from "./controls";
 type Act = (control: ForfeitAction) => Promise<boolean>;
 
 function CompleteCard({ card, act }: { card: ForfeitCard; act: Act }) {
-  const [consent, setConsent] = useState(false);
   const [nominee, setNominee] = useState("");
   const [second, setSecond] = useState("");
   const two = card.id === "red_double_trouble";
   const compound = card.id === "red_double_punishment";
   return <form className="col" onSubmit={e => {
     e.preventDefault();
-    act({ type: "COMPLETE", nominee: nominee.trim(), secondNominee: second.trim(), consent });
+    act({ type: "COMPLETE", nominee: nominee.trim(), secondNominee: second.trim() });
   }}>
-    {(two || card.ongoing) && <label className="field">{two ? "First volunteer" : "Who is doing it? (for the reminder)"}
+    {(two || card.ongoing) && <label className="field">{two ? "First team member" : "Who is doing it? (for the reminder)"}
       <input required maxLength={80} value={nominee} onChange={e => setNominee(e.target.value)} placeholder="Name or nickname"/>
     </label>}
-    {two && <label className="field">Second volunteer
+    {two && <label className="field">Second team member
       <input required maxLength={80} value={second} onChange={e => setSecond(e.target.value)} placeholder="Name or nickname"/>
     </label>}
-    {card.requiresConsent && <label className="host-check host-consent">
-      <input type="checkbox" required checked={consent} onChange={e => setConsent(e.target.checked)}/>
-      <span>{two ? "Both volunteers have agreed." : "The participant has agreed."}</span>
-    </label>}
-    <button className="btn btn-green" disabled={(card.requiresConsent && !consent) || ((two || card.ongoing) && !nominee.trim()) ||
+    <button className="btn btn-green" disabled={((two || card.ongoing) && !nominee.trim()) ||
       (two && (!second.trim() || nominee.trim().toLowerCase() === second.trim().toLowerCase()))}>
       {compound ? "Draw the Green cards" : "Complete forfeit"}</button>
   </form>;
@@ -47,7 +42,7 @@ export function ForfeitPanel({ forfeit, dispatch }: { forfeit: ForfeitView; disp
       </div>
     </div>
     {status === "READY" && <>
-      <p>Draw from the {tierName(color)} deck. Players can always opt out; the move back still stands.</p>
+      <p>Draw from the {tierName(color)} deck. The forfeit must be done before the next team rolls.</p>
       <button className="btn btn-primary btn-block" onClick={() => act({ type: "DRAW" })}>Draw card</button>
     </>}
     {card && <><p className="host-prompt">{card.task}</p>

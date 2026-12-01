@@ -8,7 +8,6 @@ export interface ForfeitCard {
   supplies: string[];
   guidance: string;
   ongoing: boolean;
-  requiresConsent: boolean;
 }
 
 export interface ForfeitReminder {
@@ -21,7 +20,7 @@ export interface ForfeitReminder {
 
 export type ForfeitAction =
   | { type: "DRAW" | "REDRAW" | "WAIVE" }
-  | { type: "COMPLETE"; nominee?: string; secondNominee?: string; consent?: boolean }
+  | { type: "COMPLETE"; nominee?: string; secondNominee?: string }
   | { type: "CHOOSE"; cardId: string }
   | { type: "END_REMINDER"; id: string };
 

@@ -57,7 +57,7 @@ describe("approved forfeit catalog", () => {
     ]);
   });
 
-  it("rejects duplicate definitions, altered consent wording and invented substitutions", () => {
+  it("rejects duplicate definitions, altered wording and invented substitutions", () => {
     const changed = structuredClone(FORFEITS);
     changed[0].id = "green_extra";
     expect(() => validateForfeitCatalog(changed)).toThrow(/unapproved/i);
@@ -93,9 +93,8 @@ describe("forfeit draws and room recovery", () => {
     expect(act({ type: "WAIVE" }).status).toBe("DONE");
     ready(state, "RED", 2);
     expect(act({ type: "DRAW" }).card?.id).toBe("red_double_trouble");
-    expect(() => act({ type: "COMPLETE", consent: true, nominee: "Sam", secondNominee: "sam " })).toThrow();
-    expect(() => act({ type: "COMPLETE", nominee: "Sam", secondNominee: "Jo" })).toThrow(/agree/i);
-    expect(act({ type: "COMPLETE", consent: true, nominee: "Sam", secondNominee: "Jo" }).status).toBe("DONE");
+    expect(() => act({ type: "COMPLETE", nominee: "Sam", secondNominee: "sam " })).toThrow();
+    expect(act({ type: "COMPLETE", nominee: "Sam", secondNominee: "Jo" }).status).toBe("DONE");
 
     ready(state, "YELLOW");
     expect(act({ type: "DRAW" }).card).toBeNull();
@@ -128,7 +127,7 @@ describe("forfeit draws and room recovery", () => {
     const second = act({ type: "WAIVE" });
     expect(second.progress).toEqual({ completed: 1, total: 2 });
     expect(second.card?.id).not.toBe(first.card?.id);
-    expect(act({ type: "COMPLETE", consent: true, nominee: "Lex" }).status).toBe("DONE");
+    expect(act({ type: "COMPLETE", nominee: "Lex" }).status).toBe("DONE");
     expect(state.reminders).toHaveLength(1);
     expect(state.history.RED).toHaveLength(1);
     expect(state.history.GREEN).toHaveLength(2);
@@ -165,14 +164,13 @@ describe("forfeit draws and room recovery", () => {
     expect(act({ type: "WAIVE" }).status).toBe("DONE");
   });
 
-  it("asks before every task and replaces only a nominee's incompatible hand restrictions", () => {
+  it("completes tasks without an agreement step and replaces only a nominee's incompatible hand restrictions", () => {
     const state = only("green_handcuffs", "yellow_sock_puppet");
     const act = host(state);
     function accept(tier: ForfeitTier, team: string, name: string) {
       beginForfeit(state, tier, team);
       act({ type: "DRAW" });
-      expect(() => act({ type: "COMPLETE", nominee: name })).toThrow(/agree/i);
-      act({ type: "COMPLETE", consent: true, nominee: name });
+      expect(act({ type: "COMPLETE", nominee: name }).status).toBe("DONE");
     }
     accept("GREEN", "A", "Jo");
     accept("YELLOW", "A", "jo");

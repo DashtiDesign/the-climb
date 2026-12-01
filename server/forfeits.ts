@@ -147,11 +147,10 @@ function complete(state: ForfeitState, action: Extract<ForfeitAction, { type: "C
     draw(state, rng);
     return;
   }
-  if (card.requiresConsent && action.consent !== true) throw new Error("Confirm the participant agrees, substitute or waive.");
   if (card.id === TWO_MEMBERS) {
     const first = nomineeName(action.nominee);
     const second = nomineeName(action.secondNominee);
-    if (first.toLowerCase() === second.toLowerCase()) throw new Error("Nominate two different consenting team members.");
+    if (first.toLowerCase() === second.toLowerCase()) throw new Error("Nominate two different team members.");
   }
   if (card.ongoing) {
     const nominee = nomineeName(action.nominee);

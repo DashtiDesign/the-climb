@@ -20,7 +20,6 @@ const cardSchema = z.object({
   task: z.string().min(1),
   supplies: z.array(z.string().min(1)),
   guidance: z.string().min(1),
-  requiresConsent: z.boolean(),
   ongoing: z.boolean(),
 });
 
@@ -38,8 +37,8 @@ export function validateForfeitCatalog(raw: unknown): ForfeitCard[] {
     if (!approved || card.name !== approved.name || card.tier !== approved.tier ||
       !card.id.startsWith(card.tier.toLowerCase() + "_") || card.task !== approved.task)
       throw new Error(`Unapproved forfeit ID, name, tier or task for ${card.id}.`);
-    if (card.requiresConsent !== approved.requiresConsent || card.ongoing !== approved.ongoing)
-      throw new Error(`Incorrect consent or reminder settings for ${card.id}.`);
+    if (card.ongoing !== approved.ongoing)
+      throw new Error(`Incorrect reminder setting for ${card.id}.`);
   }
   return cards;
 }
