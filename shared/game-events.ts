@@ -29,14 +29,14 @@ export type Phase =
 export type MiniGameOutcome = "SUCCESS" | "FAILURE" | "VOID";
 
 export const PAWN_COLORS = [
-  { id: "lime", name: "Lime", hex: "#7CFF4F" },
-  { id: "flame", name: "Flame", hex: "#FF4D4D" },
-  { id: "gold", name: "Gold", hex: "#FFC83D" },
-  { id: "sky", name: "Sky", hex: "#4FC3FF" },
-  { id: "violet", name: "Violet", hex: "#B57BFF" },
-  { id: "pink", name: "Bubblegum", hex: "#FF7AC8" },
-  { id: "tangerine", name: "Tangerine", hex: "#FF9A3D" },
-  { id: "mint", name: "Mint", hex: "#5EF2C9" },
+  { id: "lime", name: "Lime", animal: "Frog", hex: "#7CFF4F" },
+  { id: "flame", name: "Flame", animal: "Dragon", hex: "#FF4D4D" },
+  { id: "gold", name: "Gold", animal: "Chick", hex: "#FFC83D" },
+  { id: "sky", name: "Sky", animal: "Penguin", hex: "#4FC3FF" },
+  { id: "violet", name: "Violet", animal: "Cat", hex: "#B57BFF" },
+  { id: "pink", name: "Bubblegum", animal: "Axolotl", hex: "#FF7AC8" },
+  { id: "tangerine", name: "Tangerine", animal: "Tiger", hex: "#FF9A3D" },
+  { id: "mint", name: "Mint", animal: "Bunny", hex: "#5EF2C9" },
 ] as const;
 export type PawnColorId = (typeof PAWN_COLORS)[number]["id"];
 

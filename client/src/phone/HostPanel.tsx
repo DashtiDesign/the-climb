@@ -61,9 +61,9 @@ export function HostPanel({ conn, me, content }: { conn: RoomConnection; me: str
           </div>
           <div className="card col">
             <b>Content</b>
-            <div className="seg">
-              <button className="btn" style={{ flex: 1 }} aria-pressed={s.settings.contentMode === "GREEN_ONLY"} onClick={() => send("host:settings", { contentMode: "GREEN_ONLY" })}>● Green only</button>
-              <button className="btn" style={{ flex: 1 }} aria-pressed={s.settings.contentMode === "MIXED"} onClick={() => send("host:settings", { contentMode: "MIXED" })}>● + ▲ Mixed</button>
+            <div className="tabs">
+              <button className="btn" aria-pressed={s.settings.contentMode === "GREEN_ONLY"} onClick={() => send("host:settings", { contentMode: "GREEN_ONLY" })}>● Green only</button>
+              <button className="btn" aria-pressed={s.settings.contentMode === "MIXED"} onClick={() => send("host:settings", { contentMode: "MIXED" })}>● + ▲ Mixed</button>
             </div>
             <span className="muted" style={{ fontSize: 14 }}>Mixed adds Red tiles: harder games and bolder forfeits. Only pick it if the whole group is in.</span>
           </div>
@@ -146,7 +146,7 @@ export function HostPanel({ conn, me, content }: { conn: RoomConnection; me: str
       </div>
 
       {/* ---------------- debug */}
-      <button className="btn btn-block btn-ghost btn-sm" onClick={() => setShowDebug(!showDebug)}>{showDebug ? "Hide" : "Show"} debug tools</button>
+      <button className="btn btn-block btn-sm" onClick={() => setShowDebug(!showDebug)}>{showDebug ? "Hide" : "Show"} debug tools</button>
       {showDebug && (
         <div className="card col" style={{ fontSize: 14 }}>
           <div className="muted">Phase {s.phase} · rev {s.revision} · socket {conn.status} · screen {s.screen.connected ? "on" : "off"} / {s.screen.renderer} · build {s.buildVersion}</div>

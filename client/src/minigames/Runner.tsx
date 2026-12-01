@@ -4,6 +4,7 @@ import type { Tier } from "../../../shared/renderer-contract";
 import { sfx } from "../state/audio";
 import { GAME_COMPONENTS } from "./registry";
 import { num } from "./types";
+import { GameIcon } from "../components/common";
 
 class Boundary extends Component<{ onCrash: (e: Error) => void; children: ReactNode }, { crashed: boolean }> {
   state = { crashed: false };
@@ -91,6 +92,7 @@ export function MiniGameRunner({ def, difficulty, practice, reducedMotion, onPro
   return (
     <div className={`mg-runner tier-${difficulty.toLowerCase()}`}>
       <div className="mg-top">
+        <GameIcon id={def.id} />
         <span className="mg-title">{def.name}{practice ? " · Practice" : ""}</span>
         <span className={`badge badge-${difficulty.toLowerCase()}`}>{difficulty === "RED" ? "▲ Red" : "● Green"}</span>
         <span className="mg-time" aria-label="seconds left">{Math.ceil(remaining)}s</span>

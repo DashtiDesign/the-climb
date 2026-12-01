@@ -6,13 +6,17 @@ import { session } from "../state/session";
 import { findForfeit, findGame, useContent, type ClientContent } from "../state/content";
 import { prefersReducedMotion } from "../state/session";
 import { sfx, unlockAudioOnGesture } from "../state/audio";
-import { ForfeitCard, PawnDot, TierBadge, playerById } from "../components/common";
+import { ART, Art, ForfeitCard, GameIcon, PawnDot, TierBadge, animalName, colorHex, playerById } from "../components/common";
 import { MiniGameRunner } from "../minigames/Runner";
 import { HostPanel } from "./HostPanel";
 
 type Mode = "restoring" | "join" | "room" | "lost";
 
 export function PhoneApp({ initialCode }: { initialCode: string }) {
+  return <div className="phone-bg"><PhoneInner initialCode={initialCode} /></div>;
+}
+
+function PhoneInner({ initialCode }: { initialCode: string }) {
   const [mode, setMode] = useState<Mode>(session.getPlayer() ? "restoring" : "join");
   const [me, setMe] = useState<string | null>(session.getPlayer()?.playerId ?? null);
   const [lostReason, setLostReason] = useState("");
@@ -41,7 +45,7 @@ export function PhoneApp({ initialCode }: { initialCode: string }) {
 
   if (mode === "restoring")
     return (
-      <div className="phone"><div className="phone-main center"><h2>Reconnecting…</h2><p className="lead">Restoring your pawn.</p></div></div>
+      <div className="phone"><div className="phone-main center"><div className="card"><h2>Reconnecting…</h2><p className="lead">Restoring your climber.</p></div></div></div>
     );
 
   if (mode === "lost")
@@ -104,23 +108,37 @@ function JoinForm({ socket, connected, initialCode, onJoined }: { socket: Socket
   };
 
   const nameOk = name.trim().length >= 1 && name.trim().length <= 16;
+  const [codeFocus, setCodeFocus] = useState(false);
+  const picked = PAWN_COLORS.find((c) => c.id === color);
   return (
     <div className="phone">
-      <div className="phone-top"><div className="logo">The <span>Climb</span></div><div className="spacer" /><span className={`conn ${connected ? "" : "bad"}`}>{connected ? "Online" : "Connecting"}</span></div>
-      <div className="phone-main" style={{ justifyContent: "flex-start" }}>
-        <h1>Join the game</h1>
-        <label className="field">Room code
-          <input className="code-input" inputMode="text" autoCapitalize="characters" autoComplete="off" maxLength={4} value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} />
-        </label>
-        {roomError && code.length === 4 && <div className="error">{roomError}</div>}
-        <label className="field">Your name
-          <input maxLength={16} autoComplete="nickname" value={name} onChange={(e) => setName(e.target.value)} placeholder="1 to 16 characters" />
-        </label>
-        <div className="field">Pawn colour
+      <Art src={ART.hero} className="hero-img" alt="" />
+      <div className="phone-main" style={{ justifyContent: "flex-start", marginTop: -54 }}>
+        <Art src={ART.logo} className="logo-img" alt="The Climb" fallback={<h1 className="title-text">The Climb</h1>} />
+        <div className="card col">
+          <div className="row"><h2>Join the game</h2><span className="spacer" /><span className={`conn ${connected ? "" : "bad"}`} style={{ fontSize: 13 }}>{connected ? "Online" : "Connecting"}</span></div>
+          <div className="field">Room code on the TV
+            <div className="code-boxes">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className={`box ${codeFocus && i === Math.min(code.length, 3) ? "focus" : ""}`}>{code[i] ?? ""}</div>
+              ))}
+              <input aria-label="Room code" inputMode="text" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} maxLength={4} value={code}
+                onFocus={() => setCodeFocus(true)} onBlur={() => setCodeFocus(false)}
+                onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4))} />
+            </div>
+          </div>
+          {roomError && code.length === 4 && <div className="error">{roomError}</div>}
+          <label className="field">Your name
+            <input maxLength={16} autoComplete="nickname" value={name} onChange={(e) => setName(e.target.value)} placeholder="1 to 16 characters" />
+          </label>
+        </div>
+        <div className="card col">
+          <div className="row"><h2>Pick your climber</h2><span className="spacer" />{picked && <span className="badge badge-ink">{picked.animal}</span>}</div>
           <div className="color-grid">
             {PAWN_COLORS.map((c) => (
-              <button key={c.id} className="color-opt" style={{ background: c.hex }} aria-pressed={color === c.id} disabled={taken.includes(c.id)} onClick={() => setColor(c.id)}>
-                {color === c.id ? "✓ " : ""}{c.name}
+              <button key={c.id} className="color-opt" style={{ ["--c" as string]: c.hex }} aria-pressed={color === c.id} aria-label={`${c.name} ${c.animal}${taken.includes(c.id) ? " (taken)" : ""}`} disabled={taken.includes(c.id)} onClick={() => setColor(c.id)}>
+                <Art src={ART.pawn(c.id)} alt="" />
+                <span>{c.name}</span>
               </button>
             ))}
           </div>
@@ -172,12 +190,12 @@ function InRoom({ conn, me, content, onLeave }: { conn: RoomConnection; me: stri
         <b>{self.name}</b>{isHost && <span className="badge badge-gold">👑 Host</span>}
         <div className="spacer" />
         <span className={`conn ${conn.status === "connected" ? "" : "bad"}`}>{snap.roomCode}</span>
-        <button className="btn btn-sm btn-ghost" onClick={() => setMenu(true)} aria-label="menu">☰</button>
+        <button className="btn btn-sm" style={{ marginBottom: 4 }} onClick={() => setMenu(true)} aria-label="menu">☰</button>
       </div>
       {isHost && (
-        <div className="seg" style={{ alignSelf: "stretch" }}>
-          <button className="btn" style={{ flex: 1 }} aria-pressed={tab === "game"} onClick={() => setTab("game")}>My game{snap.activePlayerId === me && tab !== "game" ? " ●" : ""}</button>
-          <button className="btn" style={{ flex: 1 }} aria-pressed={tab === "host"} onClick={() => setTab("host")}>
+        <div className="tabs">
+          <button className="btn" aria-pressed={tab === "game"} onClick={() => setTab("game")}>My game{snap.activePlayerId === me && tab !== "game" ? " ●" : ""}</button>
+          <button className="btn" aria-pressed={tab === "host"} onClick={() => setTab("host")}>
             Host controls{snap.pauseRequestedBy ? " ●" : ""}
           </button>
         </div>
@@ -253,7 +271,7 @@ function GameView({ conn, me, content, reducedMotion }: { conn: RoomConnection; 
   );
 
   if (s.paused)
-    return <div className="phone-main center"><h1>Paused</h1><p className="lead">Waiting for the host to resume.</p></div>;
+    return <div className="phone-main center"><div className="card"><h1>Paused</h1><p className="lead">Waiting for the host to resume.</p></div></div>;
 
   if (s.phase === "LOBBY") return <LobbyView conn={conn} me={me} />;
 
@@ -261,7 +279,9 @@ function GameView({ conn, me, content, reducedMotion }: { conn: RoomConnection; 
     const w = playerById(s, s.winnerId);
     return (
       <div className="phone-main center">
-        <h1>{s.winnerId === me ? "👑 You win!" : w ? `${w.name} wins!` : "Game over"}</h1>
+        <Art src={ART.trophy} className="panel-art" style={{ width: 180 }} />
+        {w && <div style={{ display: "flex", justifyContent: "center" }}><PawnDot p={w} size="xl" /></div>}
+        <h1>{s.winnerId === me ? "You win!" : w ? `${w.name} wins!` : "Game over"}</h1>
         <p className="lead">You finished on tile {self.tileIndex}.</p>
         <p className="muted">Waiting for the host to start another game.</p>
       </div>
@@ -320,14 +340,17 @@ function LobbyView({ conn, me }: { conn: RoomConnection; me: string }) {
   const host = playerById(s, s.hostPlayerId);
   return (
     <div className="phone-main">
-      <h1>You're in!</h1>
-      <p className="lead">Find your name on the big screen, then tap Ready.</p>
+      <div className="card col center" style={{ alignItems: "center" }}>
+        <PawnDot p={self} size="xl" />
+        <h1>You're in, {self.name}!</h1>
+        <p className="lead">You're the {animalName(self.color)}. Find yourself on the big screen, then tap Ready.</p>
+      </div>
       <button className={`btn btn-huge ${self.ready ? "btn-green" : "btn-primary"}`} onClick={() => conn.send("player:ready", { ready: !self.ready })}>
         {self.ready ? "✓ Ready" : "Tap when ready"}
       </button>
-      <div className="card col">
+      <div className="card col" style={{ gap: 8 }}>
         {s.players.map((p) => (
-          <div key={p.id} className="row"><PawnDot p={p} /> {p.name}{p.id === s.hostPlayerId ? " 👑" : ""}<span className="spacer" /><span className="muted">{p.ready ? "✓ Ready" : "…"}</span></div>
+          <div key={p.id} className="row"><PawnDot p={p} /> {p.name}{p.id === s.hostPlayerId ? " 👑" : ""}<span className="spacer" />{p.ready ? <span className="badge badge-green">✓ Ready</span> : <span className="muted">not ready</span>}</div>
         ))}
       </div>
       <p className="muted center">{s.hostPlayerId === me ? "You're the host. Start the game when everyone is Ready." : `${host?.name ?? "The host"} starts the game.`}</p>
@@ -363,35 +386,39 @@ function ActiveTurn({ conn, me, content, reducedMotion }: { conn: RoomConnection
 
   switch (s.phase) {
     case "TURN_INTRO":
-      return <div className="phone-main center"><h1>Your turn!</h1><p className="lead">Get ready to roll.</p></div>;
+      return <div className="phone-main center"><div className="card col" style={{ alignItems: "center" }}><PawnDot p={playerById(s, me)!} size="xl" /><h1>Your turn!</h1><p className="lead">Get ready to roll.</p></div></div>;
     case "WAITING_FOR_ROLL":
       return (
         <div className="phone-main">
-          <h1 className="center">Your turn!</h1>
-          <button className="btn btn-primary btn-huge" style={{ minHeight: 200, fontSize: 48 }} disabled={rollBusy} onClick={async () => { setRollBusy(true); sfx.dice(); const r = await conn.send("turn:roll"); if (!r.ok) setRollBusy(false); }}>
-            🎲 Roll
+          <h1 className="title-text center" style={{ fontSize: 44 }}>Your turn!</h1>
+          <button className="btn btn-primary btn-huge" style={{ minHeight: 220, fontSize: 48, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4 }} disabled={rollBusy} onClick={async () => { setRollBusy(true); sfx.dice(); const r = await conn.send("turn:roll"); if (!r.ok) setRollBusy(false); }}>
+            <Art src={ART.die} alt="" style={{ width: 110, height: 110, objectFit: "contain" }} fallback="🎲" />
+            Roll
           </button>
         </div>
       );
     case "ROLLING":
-      return <div className="phone-main center"><h1>Rolling…</h1><p className="lead">Watch the big screen.</p></div>;
+      return <div className="phone-main center"><div className="card col" style={{ alignItems: "center" }}><Art src={ART.die} alt="" className="card-back" style={{ width: 120 }} /><h1>Rolling…</h1><p className="lead">Watch the big screen.</p></div></div>;
     case "MOVING":
-      return <div className="phone-main center"><h1>🎲 {s.diceResult}</h1><p className="lead">Moving {s.diceResult} {s.diceResult === 1 ? "space" : "spaces"}. {s.landingTier && <>Landing on <TierBadge tier={s.landingTier} /></>}</p></div>;
+      return <div className="phone-main center"><div className="card col" style={{ alignItems: "center" }}><Art src={ART.die} alt="" style={{ width: 96 }} /><h1 style={{ fontSize: 64 }}>{s.diceResult}</h1><p className="lead">Moving {s.diceResult} {s.diceResult === 1 ? "space" : "spaces"}. {s.landingTier && <>Landing on <TierBadge tier={s.landingTier} /></>}</p></div></div>;
     case "MINIGAME_BRIEF":
       if (!game) return <div className="phone-main center"><p className="lead">Loading game…</p></div>;
       if (practice)
         return <MiniGameRunner key={`practice-${attempt}`} def={game} difficulty={s.activeMiniGame!.difficulty} practice reducedMotion={reducedMotion} onFinish={() => setPractice(false)} />;
       return (
         <div className="phone-main">
-          <div className="row"><TierBadge tier={s.activeMiniGame!.difficulty} />{attempt > 1 && <span className="muted">Attempt {attempt}</span>}</div>
-          <h1>{game.name}</h1>
-          <p className="lead" style={{ fontSize: 22, color: "var(--text)" }}>{game.instructions}</p>
-          <p className="muted">Tip: {game.practiceHint}</p>
+          <div className="card col" style={{ alignItems: "center", textAlign: "center" }}>
+            <GameIcon id={game.id} className="panel-art" />
+            <div className="row"><TierBadge tier={s.activeMiniGame!.difficulty} />{attempt > 1 && <span className="badge badge-ink">Attempt {attempt}</span>}</div>
+            <h1>{game.name}</h1>
+            <p style={{ fontSize: 21, margin: 0 }}>{game.instructions}</p>
+            <p className="muted" style={{ margin: 0 }}>Tip: {game.practiceHint}</p>
+          </div>
           {s.notice && <div className="reminder">{s.notice}</div>}
           <button className="btn btn-green btn-huge" onClick={async () => { setStartedAttempt(attempt); const r = await conn.send("minigame:start"); if (!r.ok) setStartedAttempt(null); }}>
             Start
           </button>
-          <button className="btn btn-block btn-ghost" onClick={() => setPractice(true)}>Practice first (doesn't count)</button>
+          <button className="btn btn-block" onClick={() => setPractice(true)}>Practice first (doesn't count)</button>
         </div>
       );
     case "MINIGAME_ACTIVE":
@@ -404,12 +431,15 @@ function ActiveTurn({ conn, me, content, reducedMotion }: { conn: RoomConnection
     case "MINIGAME_RESULT":
       return (
         <div className="phone-main center">
-          <div className={`result-big ${s.miniGameResult?.toLowerCase()}`}>{s.miniGameResult === "SUCCESS" ? "Safe!" : s.miniGameResult === "FAILURE" ? "Failed!" : "Skipped"}</div>
-          <p className="lead">{s.miniGameResult === "FAILURE" ? "Drawing your forfeit…" : "No forfeit."}</p>
+          <div className="card col" style={{ alignItems: "center" }}>
+            <GameIcon id={s.activeMiniGame?.id} className="panel-art" />
+            <div className={`result-big pop-in ${s.miniGameResult?.toLowerCase()}`}>{s.miniGameResult === "SUCCESS" ? "Safe!" : s.miniGameResult === "FAILURE" ? "Failed!" : "Skipped"}</div>
+            <p className="lead">{s.miniGameResult === "FAILURE" ? "Drawing your forfeit…" : "No forfeit."}</p>
+          </div>
         </div>
       );
     case "FORFEIT_DRAW":
-      return <div className="phone-main center"><h1>Drawing a card…</h1></div>;
+      return <div className="phone-main center"><div className="card col" style={{ alignItems: "center" }}><Art src={ART.cardBack(s.activeMiniGame?.difficulty === "RED" ? "RED" : "GREEN")} className="card-back" /><h1>Drawing a card…</h1></div></div>;
     case "FORFEIT_DECISION": {
       if (!card) return <div className="phone-main center"><p className="lead">Loading card…</p></div>;
       const consent = card.tags.includes("PHYSICAL_CONTACT");
@@ -460,13 +490,13 @@ function MajorityGuess({ conn }: { conn: RoomConnection }) {
     );
   return (
     <div className="phone-main">
-      <div className="muted">Majority Mind · round {m.round + 1}/{m.totalRounds} · {Math.max(0, Math.ceil((m.deadline - now) / 1000))}s</div>
+      <div className="row"><GameIcon id="majority_mind" className="game-icon" /><span className="muted">Majority Mind · round {m.round + 1}/{m.totalRounds} · {Math.max(0, Math.ceil((m.deadline - now) / 1000))}s</span></div>
       <h2>What will the group pick?</h2>
-      <p className="lead" style={{ color: "var(--text)", fontSize: 24 }}>{m.question}</p>
+      <p style={{ fontSize: 26, margin: 0 }}>{m.question}</p>
       <div className="vote-btns">
         {(["a", "b"] as const).map((k) => (
-          <button key={k} className={`btn ${pick === k ? "btn-primary" : ""}`} onClick={() => { setPick(k); conn.send("minigame:input", { vote: k }); }}>
-            {k === "a" ? m.a : m.b}
+          <button key={k} className={`btn ${pick === k ? "picked" : ""}`} onClick={() => { setPick(k); conn.send("minigame:input", { vote: k }); }}>
+            {pick === k ? "✓ " : ""}{k === "a" ? m.a : m.b}
           </button>
         ))}
       </div>
@@ -489,7 +519,7 @@ function VoteCard({ conn }: { conn: RoomConnection }) {
       <h2>{m.question}</h2>
       <div className="vote-btns">
         {(["a", "b"] as const).map((k) => (
-          <button key={k} className={`btn ${pick === k ? "btn-primary" : ""}`} onClick={() => { setPick(k); conn.send("minigame:input", { vote: k }); }}>
+          <button key={k} className={`btn ${pick === k ? "picked" : ""}`} onClick={() => { setPick(k); conn.send("minigame:input", { vote: k }); }}>
             {pick === k ? "✓ " : ""}{k === "a" ? m.a : m.b}
           </button>
         ))}

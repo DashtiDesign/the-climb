@@ -7,7 +7,8 @@ import { session } from "../state/session";
 import { findForfeit, findGame, useContent, type ClientContent } from "../state/content";
 import { setMuted, sfx } from "../state/audio";
 import { WorldStage, type RendererStatus } from "../components/WorldStage";
-import { ForfeitCard, PawnDot, TierBadge, playerById } from "../components/common";
+import { ART, Art, ForfeitCard, GameIcon, PawnDot, TierBadge, animalName, colorHex, playerById } from "../components/common";
+import { Confetti } from "../components/Board2D";
 
 const PHASE_LABEL: Record<string, string> = {
   LOBBY: "Lobby", STARTING: "Starting", TURN_INTRO: "New turn", WAITING_FOR_ROLL: "Roll", ROLLING: "Rolling",
@@ -87,9 +88,9 @@ export function ScreenApp() {
   if (!snap)
     return (
       <div className={rootClass}>
-        <div className="mg-center col">
-          <div className="logo" style={{ fontSize: "3em" }}>The <span>Climb</span></div>
-          <div className="big-text muted">{error ?? (conn.status === "connected" ? "Creating room…" : "Connecting to the game server…")}</div>
+        <div className="mg-center col" style={{ height: "100%" }}>
+          <Art src={ART.logo} className="logo-img" alt="The Climb" fallback={<h1 className="title-text" style={{ fontSize: "4em" }}>The Climb</h1>} />
+          <div className="card big-text">{error ?? (conn.status === "connected" ? "Creating room…" : "Connecting to the game server…")}</div>
         </div>
       </div>
     );
@@ -100,55 +101,48 @@ export function ScreenApp() {
   return (
     <div className={rootClass}>
       <header className="tv-hud">
-        <div className="logo">The <span>Climb</span></div>
-        <div>Room <span className="hud-code">{snap.roomCode}</span></div>
-        <div className="muted">{PHASE_LABEL[snap.phase]}</div>
-        {active && snap.phase !== "LOBBY" && <div className="row"><PawnDot p={active} /> {active.name}'s turn</div>}
+        <Art src={ART.logo} className="hud-logo" alt="The Climb" fallback={<span className="hud-pill big-text">The Climb</span>} />
+        <span className="hud-pill">Room <span className="hud-code">{snap.roomCode}</span></span>
+        {active && snap.phase !== "LOBBY" && snap.phase !== "GAME_OVER" && <span className="hud-pill"><PawnDot p={active} /> {active.name}'s turn</span>}
         <div className="spacer" />
-        {host && <div className="muted">Host: {host.name}</div>}
-        <div className={`conn ${conn.status === "connected" ? "" : "bad"}`}>{conn.status === "connected" ? "Live" : "Reconnecting"}</div>
+        {host && <span className="hud-pill">👑 {host.name}</span>}
+        <span className="hud-pill"><span className={`conn ${conn.status === "connected" ? "" : "bad"}`}>{conn.status === "connected" ? "Live" : "Reconnecting"}</span></span>
       </header>
 
       {snap.phase === "LOBBY" ? (
         <Lobby snap={snap} soundOn={soundOn} onSound={() => { setSoundOn(true); setTimeout(() => sfx.success(), 50); }} renderer={renderer} />
       ) : (
-        <main className={`tv-main ${["MINIGAME_BRIEF", "MINIGAME_ACTIVE", "FORFEIT_DECISION", "FORFEIT_ACTIVE", "FORFEIT_DRAW", "GAME_OVER"].includes(snap.phase) ? "wide-panel" : ""}`}>
-          <div className="stage">
-            <WorldStage
-              snapshot={snap}
-              forceFallback={forceFallback}
-              quality={quality}
-              onStatus={setRenderer}
-              onIntentRoll={() => {}}
-              onLog={(m) => console.warn("[world]", m)}
-            />
+        <>
+          <div className="tv-stage">
+            <WorldStage snapshot={snap} forceFallback={forceFallback} quality={quality} onStatus={setRenderer} onIntentRoll={() => {}} onLog={(m) => console.warn("[world]", m)} />
           </div>
-          <aside className="side">
+          <aside className={`side ${["MINIGAME_BRIEF", "MINIGAME_ACTIVE", "FORFEIT_DECISION", "FORFEIT_ACTIVE", "GAME_OVER"].includes(snap.phase) ? "wide" : ""}`}>
             <PhasePanel snap={snap} content={content} clockOffset={conn.clockOffset} />
-            <PlayersList snap={snap} />
+            {snap.phase !== "GAME_OVER" && <PlayersList snap={snap} />}
           </aside>
-        </main>
+          {snap.phase === "GAME_OVER" && snap.winnerId && !snap.settings.reducedMotion && <Confetti />}
+        </>
       )}
 
-      {/* Keep the stage mounted in the lobby too, so renderer status is known before start. */}
+      {/* Keep a hidden stage mounted in the lobby so renderer status is known before start. */}
       {snap.phase === "LOBBY" && (
         <div style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", opacity: 0 }} aria-hidden>
           <WorldStage snapshot={snap} forceFallback={forceFallback} quality={quality} onStatus={setRenderer} onIntentRoll={() => {}} onLog={() => {}} />
         </div>
       )}
 
-      {snap.notice && <div className="tv-controls"><span className="tv-notice">{snap.notice}</span></div>}
+      {snap.notice && <div className="tv-toast">{snap.notice}</div>}
 
       {snap.paused && (
         <div className="pause-overlay">
           <div className="col" style={{ alignItems: "center" }}>
-            <div className="logo" style={{ fontSize: "3em" }}>Paused</div>
-            <div className="big-text muted">{host ? `${host.name} can resume from their phone.` : "The host can resume from their phone."}</div>
+            <h1 className="title-text" style={{ fontSize: "4em" }}>Paused</h1>
+            <div className="card big-text">{host ? `${host.name} can resume from their phone.` : "The host can resume from their phone."}</div>
           </div>
         </div>
       )}
       {conn.status !== "connected" && !snap.paused && (
-        <div className="pause-overlay"><div className="big-text">Reconnecting to the game server…</div></div>
+        <div className="pause-overlay"><div className="card big-text">Reconnecting to the game server…</div></div>
       )}
     </div>
   );
@@ -170,45 +164,55 @@ function Lobby({ snap, soundOn, onSound, renderer }: { snap: RoomSnapshot; sound
     { ok: renderer.mode !== "loading", label: renderer.mode === "3d" ? "3D world ready" : renderer.mode === "2d" ? "2D board ready" : "Loading board" },
     { ok: true, label: "Content validated (13 games, 26 forfeits)" },
   ];
+  const seats = Array.from({ length: 8 }, (_, i) => snap.players[i] ?? null);
   return (
     <div className="lobby">
       <div className="card join-card">
         <div className="big-text">Scan to join</div>
         {qr ? <img className="qr" src={qr} alt="QR code to join" /> : <div className="qr" />}
-        <div className="muted">or go to <b>{url.replace(/\/join\/.*/, "")}</b> and enter</div>
-        <div className="room-code" aria-label="room code">{snap.roomCode}</div>
-        <div className="join-url">{url}</div>
-      </div>
-      <div className="col" style={{ minHeight: 0 }}>
-        <div className="row">
-          <h1 style={{ fontSize: "1.8em" }}>Players ({snap.players.length}/8)</h1>
-          <div className="spacer" />
-          <span className={snap.settings.contentMode === "MIXED" ? "badge badge-red" : "badge badge-green"}>
-            {snap.settings.contentMode === "MIXED" ? "Mixed: ● Green and ▲ Red" : "● Green only"}
-          </span>
-        </div>
-        <div className="players-list" style={{ fontSize: "1em" }}>
-          {snap.players.length === 0 && <div className="muted">Waiting for the first phone. The first player to join is the host.</div>}
-          {snap.players.map((p) => (
-            <div key={p.id} className={`player-row ${p.connected ? "" : "off"}`}>
-              <PawnDot p={p} />
-              <span>{p.name}{p.id === snap.hostPlayerId ? " 👑 host" : ""}</span>
-              <span className="tile">{!p.connected ? "offline" : p.ready ? "✓ Ready" : "not ready"}</span>
-            </div>
-          ))}
+        <div className="muted" style={{ fontSize: "0.8em" }}>or open <b>{url.replace(/\/join\/.*/, "")}</b> and enter</div>
+        <div className="code-tiles" aria-label={`room code ${snap.roomCode}`}>
+          {snap.roomCode.split("").map((ch, i) => <span key={i}>{ch}</span>)}
         </div>
         <ul className="checklist">
           {checks.map((c) => <li key={c.label} className={c.ok ? "ok" : ""}>{c.label}</li>)}
         </ul>
-        <div className="spacer" />
-        <div className="big-text muted" style={{ fontSize: "1em" }}>
-          {host ? `${host.name} starts the game from their phone.` : "Scan the code with your phone to join."}
+      </div>
+      <div className="col" style={{ minHeight: 0 }}>
+        <div className="row">
+          <h1 className="title-text" style={{ fontSize: "2.2em" }}>Who's climbing?</h1>
+          <div className="spacer" />
+          <span className={snap.settings.contentMode === "MIXED" ? "badge badge-red" : "badge badge-green"}>
+            {snap.settings.contentMode === "MIXED" ? "● Green + ▲ Red" : "● Green only"}
+          </span>
         </div>
-        {!soundOn && (
-          <button ref={soundBtn} className="btn btn-primary" style={{ fontSize: "0.8em", alignSelf: "flex-start" }} onClick={onSound}>
-            🔊 Press OK to turn on sound
-          </button>
-        )}
+        <div className="seats">
+          {seats.map((p, i) =>
+            p ? (
+              <div key={p.id} className="seat pop-in" style={{ opacity: p.connected ? 1 : 0.5 }}>
+                <div className="portrait" style={{ ["--c" as string]: colorHex(p.color) }}>
+                  <Art src={ART.pawn(p.color)} alt={animalName(p.color)} />
+                  {p.ready && <span className="badge badge-green ready-tag">✓ Ready</span>}
+                </div>
+                <span className="name">{p.id === snap.hostPlayerId ? "👑 " : ""}{p.name}</span>
+              </div>
+            ) : (
+              <div key={`empty-${i}`} className="seat empty">
+                <div className="portrait"><span>+</span></div>
+                <span className="seat-label">{i < snap.minPlayers ? "Need a player" : "Open seat"}</span>
+              </div>
+            )
+          )}
+        </div>
+        <div className="spacer" />
+        <div className="row">
+          <div className="card" style={{ flex: 1, padding: "0.7rem 1rem" }}>
+            <b>{host ? `${host.name} starts the game from their phone.` : "The first phone to join becomes the host."}</b>
+          </div>
+          {!soundOn && (
+            <button ref={soundBtn} className="btn btn-primary" style={{ fontSize: "0.8em" }} onClick={onSound}>🔊 Press OK for sound</button>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -261,15 +265,15 @@ function PhasePanel({ snap, content, clockOffset }: { snap: RoomSnapshot; conten
         </div>
       );
     case "TURN_INTRO":
-      return <div className="card"><div className="banner">{name}'s turn<small>Get ready to roll</small></div></div>;
+      return <div className="card row pop-in">{active && <PawnDot p={active} size="lg" />}<div className="banner">{name}'s turn<small>Get ready to roll</small></div></div>;
     case "WAITING_FOR_ROLL":
-      return <div className="card"><div className="banner">{name}, roll!<small>Tap Roll on your phone</small></div></div>;
+      return <div className="card row">{active && <PawnDot p={active} size="lg" />}<div className="banner">{name}, roll!<small>Tap Roll on your phone</small></div><Art src={ART.die} className="game-icon" /></div>;
     case "ROLLING":
-      return <div className="card"><div className="banner">Rolling…</div></div>;
+      return <div className="card row"><Art src={ART.die} className="game-icon" /><div className="banner">Rolling…</div></div>;
     case "MOVING":
       return (
         <div className="card col">
-          <div className="banner">🎲 {snap.diceResult}<small>{name} moves {snap.diceResult} {snap.diceResult === 1 ? "space" : "spaces"}</small></div>
+          <div className="row"><Art src={ART.die} className="game-icon" /><div className="banner" style={{ fontSize: "2.4em" }}>{snap.diceResult}<small>{name} moves {snap.diceResult} {snap.diceResult === 1 ? "space" : "spaces"}</small></div></div>
           {snap.landingTier && <div className="row">Landing on <TierBadge tier={snap.landingTier} /></div>}
           {snap.pendingWinnerId && <div className="big-text" style={{ color: "var(--gold)" }}>👑 Reached the crown! One last challenge.</div>}
         </div>
@@ -278,9 +282,9 @@ function PhasePanel({ snap, content, clockOffset }: { snap: RoomSnapshot; conten
       return (
         <div className="card col">
           <div className="row"><TierBadge tier={tier} /> <span className="muted">Mini-game{snap.activeMiniGame && snap.activeMiniGame.attempt > 1 ? ` · attempt ${snap.activeMiniGame.attempt}` : ""}</span></div>
-          <div className="banner" style={{ fontSize: "2.2em" }}>{game?.name ?? "Mini-game"}</div>
+          <div className="row"><GameIcon id={game?.id} /><div className="banner" style={{ fontSize: "2.2em" }}>{game?.name ?? "Mini-game"}</div></div>
           <div className="instructions">{game?.instructions}</div>
-          <div className="muted big-text" style={{ fontSize: "1em" }}>Waiting for {name} to tap Start…</div>
+          <div className="muted big-text" style={{ fontSize: "1em" }}>Waiting for {name} to tap Start on their phone…</div>
         </div>
       );
     case "MINIGAME_ACTIVE": {
@@ -288,7 +292,7 @@ function PhasePanel({ snap, content, clockOffset }: { snap: RoomSnapshot; conten
         const m = snap.majority;
         return (
           <div className="card col">
-            <div className="row"><TierBadge tier={tier} /><span className="muted">Majority Mind · round {m.round + 1} of {m.totalRounds} · matches {m.matches}/{m.needed}</span></div>
+            <div className="row"><GameIcon id="majority_mind" /><TierBadge tier={tier} /><span className="muted">Majority Mind · round {m.round + 1} of {m.totalRounds} · matches {m.matches}/{m.needed}</span></div>
             <div className="banner" style={{ fontSize: "2em" }}>{m.question}</div>
             <div className="row big-text"><span className="badge badge-gold">A</span> {m.a}</div>
             <div className="row big-text"><span className="badge badge-gold">B</span> {m.b}</div>
@@ -305,8 +309,8 @@ function PhasePanel({ snap, content, clockOffset }: { snap: RoomSnapshot; conten
       }
       return (
         <div className="card col">
-          <div className="row"><TierBadge tier={tier} /><span className="muted">Live</span></div>
-          <div className="banner" style={{ fontSize: "2em" }}>{game?.name}</div>
+          <div className="row"><TierBadge tier={tier} /><span className="badge badge-ink">● Live</span></div>
+          <div className="row"><GameIcon id={game?.id} /><div className="banner" style={{ fontSize: "2em" }}>{game?.name}</div></div>
           <div className="big-text">{name} is {game?.spectatorText.toLowerCase() ?? "playing"}…</div>
           <div className="banner" style={{ color: "var(--gold)" }}>{snap.miniGameProgress ?? "Starting…"}</div>
         </div>
@@ -315,7 +319,8 @@ function PhasePanel({ snap, content, clockOffset }: { snap: RoomSnapshot; conten
     case "MINIGAME_RESULT":
       return (
         <div className="card">
-          <div className={`result-big ${snap.miniGameResult?.toLowerCase()}`}>
+          <GameIcon id={snap.activeMiniGame?.id} className="panel-art" />
+          <div className={`result-big pop-in ${snap.miniGameResult?.toLowerCase()}`}>
             {snap.miniGameResult === "SUCCESS" ? "Success!" : snap.miniGameResult === "FAILURE" ? "Failed!" : "Skipped"}
           </div>
           <div className="big-text center muted">
@@ -324,13 +329,18 @@ function PhasePanel({ snap, content, clockOffset }: { snap: RoomSnapshot; conten
         </div>
       );
     case "FORFEIT_DRAW":
-      return <div className="card"><div className="banner">Drawing a {tier === "RED" ? "▲ Red" : "● Green"} forfeit for {name}…</div></div>;
+      return (
+        <div className="card col center">
+          <Art src={ART.cardBack(tier === "RED" ? "RED" : "GREEN")} className="card-back" />
+          <div className="banner">Drawing a {tier === "RED" ? "▲ Red" : "● Green"} forfeit for {name}…</div>
+        </div>
+      );
     case "FORFEIT_DECISION":
     case "FORFEIT_ACTIVE":
       return (
         <div className="col">
           {card ? <ForfeitCard card={card} playerName={name} emojiSeed={snap.turnNumber} /> : <div className="card">Card missing. Host can skip.</div>}
-          <div className="big-text muted" style={{ fontSize: "1em" }}>
+          <div className="card big-text" style={{ fontSize: "1em", padding: "0.7rem 1rem" }}>
             {snap.phase === "FORFEIT_DECISION"
               ? card?.tags.includes("PHYSICAL_CONTACT") ? `Waiting for ${name} to agree or say no thanks.` : `Waiting for ${name} to accept.`
               : "The host taps Done when it's complete."}
@@ -344,7 +354,13 @@ function PhasePanel({ snap, content, clockOffset }: { snap: RoomSnapshot; conten
       const ranked = [...snap.players].sort((a, b) => b.tileIndex - a.tileIndex);
       return (
         <div className="card col">
-          <div className="banner" style={{ fontSize: "2.4em", color: "var(--gold)" }}>👑 {w ? `${w.name} wins!` : "Game over"}</div>
+          <div className="row">
+            <Art src={ART.trophy} className="panel-art" style={{ width: "6em", margin: 0 }} />
+            <div className="col" style={{ gap: 4 }}>
+              {w && <PawnDot p={w} size="lg" />}
+              <div className="banner" style={{ fontSize: "2.2em" }}>{w ? `${w.name} wins!` : "Game over"}</div>
+            </div>
+          </div>
           {ranked.map((p, i) => (
             <div key={p.id} className="row big-text" style={{ fontSize: "1em" }}>{i + 1}. <PawnDot p={p} /> {p.name} <span className="spacer" /> <span className="muted">tile {p.tileIndex}</span></div>
           ))}

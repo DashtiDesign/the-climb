@@ -6,7 +6,8 @@ async function setupRoom(browser: Browser) {
   const tvCtx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
   const tv = await tvCtx.newPage();
   await tv.goto("/tv?2d");
-  const code = (await tv.locator(".room-code").textContent({ timeout: 15_000 }))!.trim();
+  const label = await tv.locator(".code-tiles").getAttribute("aria-label", { timeout: 15_000 });
+  const code = label!.replace("room code ", "").trim();
   expect(code).toMatch(/^[A-Z0-9]{4}$/);
 
   const phones: Page[] = [];
@@ -17,19 +18,19 @@ async function setupRoom(browser: Browser) {
     const p = await ctx.newPage();
     await p.goto(`/join/${code}`);
     await p.getByPlaceholder("1 to 16 characters").fill(names[i]);
-    await p.getByRole("button", { name: new RegExp(`^${colors[i]}$`) }).click();
+    await p.getByRole("button", { name: new RegExp(`^${colors[i]} `) }).click();
     await p.getByRole("button", { name: "Join", exact: true }).click();
     await p.getByRole("button", { name: "Tap when ready" }).click();
     await expect(p.getByRole("button", { name: "✓ Ready" })).toBeVisible();
     phones.push(p);
   }
-  await expect(tv.getByText("Ana 👑 host")).toBeVisible();
+  await expect(tv.locator(".seat .name", { hasText: "👑 Ana" })).toBeVisible();
   return { tv, phones, host: phones[0] };
 }
 
 async function activePhone(phones: Page[], tv?: Page): Promise<Page | null> {
   for (let i = 0; i < 60; i++) {
-    for (const p of phones) if (await p.getByRole("button", { name: "🎲 Roll" }).isVisible()) return p;
+    for (const p of phones) if (await p.getByRole("button", { name: "Roll", exact: true }).isVisible()) return p;
     if (tv && (await tv.getByText(/wins!/).isVisible())) return null;
     await phones[0].waitForTimeout(250);
   }
@@ -51,7 +52,7 @@ test("join three phones, play a success turn and a Red failure turn with a forfe
 
   // Turn 1: success
   let p = (await activePhone(phones))!;
-  await p.getByRole("button", { name: "🎲 Roll" }).click();
+  await p.getByRole("button", { name: "Roll", exact: true }).click();
   await expect(p.getByRole("button", { name: "Start", exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(tv.getByText(/Waiting for .* to tap Start/)).toBeVisible();
   await hostDebug(host, "Force success");
@@ -61,7 +62,7 @@ test("join three phones, play a success turn and a Red failure turn with a forfe
   // Turn 2: forced Red tile and failure -> Red forfeit -> host Done
   await hostDebug(host, "Next tile Red");
   p = (await activePhone(phones))!;
-  await p.getByRole("button", { name: "🎲 Roll" }).click();
+  await p.getByRole("button", { name: "Roll", exact: true }).click();
   await expect(p.getByRole("button", { name: "Start", exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(tv.locator(".badge-red").first()).toBeVisible();
   await hostDebug(host, "Force failure");
@@ -79,9 +80,9 @@ test("a phone refresh restores the same player", async ({ browser }) => {
   const { tv, phones } = await setupRoom(browser);
   const p = phones[1];
   await p.reload();
-  await expect(p.getByText("Bo", { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(p.getByText("You're in, Bo!")).toBeVisible({ timeout: 10_000 });
   await expect(p.getByRole("button", { name: "✓ Ready" })).toBeVisible();
-  await expect(tv.locator(".player-row", { hasText: "Bo" })).not.toHaveClass(/off/);
+  await expect(tv.locator(".seat", { hasText: "Bo" })).toHaveCSS("opacity", "1");
 });
 
 test("reaches the winner screen", async ({ browser }) => {
@@ -92,7 +93,7 @@ test("reaches the winner screen", async ({ browser }) => {
   for (let turn = 0; turn < 15; turn++) {
     const p = await activePhone(phones, tv);
     if (!p) break;
-    await p.getByRole("button", { name: "🎲 Roll" }).click();
+    await p.getByRole("button", { name: "Roll", exact: true }).click();
     await expect(p.getByRole("button", { name: "Start", exact: true })).toBeVisible({ timeout: 15_000 });
     await hostDebug(host, "Force success");
     await expect(tv.getByText("Success!")).toBeVisible();

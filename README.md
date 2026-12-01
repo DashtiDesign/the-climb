@@ -101,3 +101,5 @@ client/src/world              GPT Astra only (currently a stub returning null â†
 - **Perfect Stop (Red)** hides the clock after 3s. Showing tenths for 7 seconds made the 0.25s tolerance trivial.
 - **Runbook default:** PRD 5.1 says Mixed is default, 22.7 says start Green-only. The lobby defaults to Mixed per 5.1; the host picks on their phone. Recommend Green only for the first game.
 - Audio is synthesised (WebAudio), no asset files. Font is Nunito, bundled, no runtime downloads.
+- **Visual direction changed** from the PRD's "midnight chaos carnival" to a sunny toy world (plush characters, floating islands, candy colours) per the art references. All art is original and generated with GPT Image 2.6 in Figma Weave; see `public/assets/ASSET_NOTES.md`. Pawn colours now come with a character (lime Frog, flame Dragon, and so on). Tile tier is shown by emblem shape as well as colour.
+- **2D board** is laid out along a winding path over the island backdrop (`TILE_POS` in `client/src/components/Board2D.tsx`). If Astra's 3D world needs matching tile positions, use those coordinates (percent of screen).
