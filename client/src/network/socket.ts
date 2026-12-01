@@ -1,5 +1,4 @@
 import { io, type Socket } from "socket.io-client";
-import { useEffect, useState } from "react";
 import type { AckResponse } from "../../../shared/game-events";
 
 export const createSocket = () => io({ autoConnect: false, transports: ["websocket", "polling"], reconnectionDelay: 500, reconnectionDelayMax: 2000 });
@@ -16,11 +15,3 @@ export function emitAck<T = unknown>(socket: Socket, event: string, payload: obj
   });
 }
 
-export function useNow(interval = 250) {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), interval);
-    return () => clearInterval(timer);
-  }, [interval]);
-  return now;
-}

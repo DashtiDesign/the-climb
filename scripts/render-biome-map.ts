@@ -62,7 +62,7 @@ window.bakeClimbMap = async (region) => {
     }
   });
   gl.render(scene, camera);
-  const image = gl.domElement.toDataURL("image/webp", .86);
+  const image = gl.domElement.toDataURL("image/webp", .76);
   hidden.forEach(o => { o.visible = true; });
   const vp = new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements;
   return { image, matrix:[vp[0],vp[4],vp[8],vp[12],vp[1],vp[5],vp[9],vp[13]].map(v => Number(v.toFixed(8))) };

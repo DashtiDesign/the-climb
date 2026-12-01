@@ -11,18 +11,19 @@ chunky rounded 3D forms. Inspired by the *feel* of modern party games; every pro
 
 | Path | What | Size |
 | --- | --- | --- |
-| `bg/board.webp` | Big-screen backdrop: floating island plateau, open meadow for the board path | 1920x1080 |
 | `bg/phone.webp` | Phone background: sky, clouds, small islands at the bottom | 900x1600 |
-| `pawns/<colour>.webp` | 8 plush climbers: lime Frog, flame Dragon, gold Chick, sky Penguin, violet Cat, bubblegum Axolotl, tangerine Tiger, mint Bunny | 360px tall |
-| `board/green.webp`, `red.webp` | Board tiles with circle (Green) and triangle (Red) emblems, so tier is never colour-only | 300px wide |
-| `board/start.webp`, `finish.webp` | Start pad with pennant, golden crown podium | 300px wide |
-| `formats/<id>.webp` | One badge per approved challenge format, shown on the TV brief and host console. `higher_lower` reuses the original arcade icon; the other 12 were generated as one sheet so the set matches | 480px square |
-| `ui/logo.webp` | "The Climb" wordmark | 900px wide |
-| `ui/hero.webp` | Join and home hero: all 8 climbers racing up a hill to the crown (generated with the 8 pawns as reference images) | 1200x675 |
-| `ui/die.webp`, `ui/trophy.webp` | Toy die, crown on cushion | 256 / 420px |
-| `ui/card-green.webp`, `ui/card-yellow.webp`, `ui/card-red.webp` | Matching forfeit card backs (leaf, diamond, triangle), generated together as one set at TV resolution | 872px tall |
+| `pawns/<colour>.webp` | 8 plush climbers: lime Frog, flame Dragon, gold Chick, sky Penguin, violet Cat, bubblegum Axolotl, tangerine Tiger, mint Bunny | 256px tall |
+| `formats/<id>.webp` | One badge per approved challenge format, shown on the TV brief and host console. `higher_lower` reuses the original arcade icon; the other 12 were generated as one sheet so the set matches | 256px square |
+| `ui/logo.webp` | "The Climb" wordmark | 680px wide |
+| `ui/hero.webp` | Home page hero: all 8 climbers racing up a hill to the crown (generated with the 8 pawns as reference images) | 1120x630 |
+| `ui/die.webp`, `ui/trophy.webp` | Toy die, crown on cushion | 256 / 320px |
+| `ui/card-green.webp`, `ui/card-yellow.webp`, `ui/card-red.webp` | Matching forfeit card backs (leaf, diamond, triangle), generated together as one set at TV resolution | 480px wide |
 
 Refinement pass (1 December 2026, 56 further Weave credits): card backs, format badges and the Zoomed In photographs, all with GPT Image 2.6.
+
+## Size budget
+
+Each image is sized to its largest on-screen use (a 4K TV or a 3x phone) and encoded once as WebP: photographs at quality 74 to 76, artwork with transparency at 82. Re-encode from the original renders rather than from these files where possible. The biome bake script writes at 0.76 for the same reason.
 
 ## Prompt pattern
 
@@ -30,11 +31,10 @@ Refinement pass (1 December 2026, 56 further Weave credits): card backs, format 
 - Icons: "Game icon: <object>. Stylized 3D toy render, soft clay and candy materials, saturated colours, warm light, bold readable silhouette at small sizes. Centred, isolated on a transparent background, no shadow, no text, no logos."
 - Card backs: three cards in one render, front-facing, thick cream rounded border, coloured panel with a repeating cream pattern and an embossed medallion, glossy clay finish, transparent background.
 - Format badges: one 4x3 sprite sheet with wide gaps, glossy clay toy style, same camera angle and lighting, transparent background; sliced and squared locally.
-- Tiles: chunky rounded square slab, high three-quarter isometric angle, coloured clay top with an embossed white emblem, cream sandstone edge, transparent background.
 
 ## Challenge photographs and fallbacks
 
-Zoomed In uses five colour studio photographs generated for this game (strawberry, pineapple, tennis ball, brass dallah, peacock feather). Each subject has three crops cut from the one photograph, tightest first, plus the full 1280x960 reveal. File names are random so the public image URL never names the answer.
+Zoomed In uses five colour studio photographs generated for this game (strawberry, pineapple, tennis ball, brass dallah, peacock feather). Each subject has three crops cut from the one photograph, tightest first, plus the full 1024x768 reveal. File names are random so the public image URL never names the answer.
 
 The interface preserves text or simple visual fallbacks when artwork fails. A missing challenge photograph can be replaced by the host. The Three.js scene uses original geometry in `client/src/world/` and falls back to the same board in 2D.
 

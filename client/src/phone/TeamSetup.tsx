@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FORFEITS } from "../../../shared/forfeit-content";
+import { FORFEIT_CATALOG as FORFEITS } from "../../../shared/forfeit-catalog";
 import { PAWN_COLORS, type PawnColorId, type Team } from "../../../shared/game-events";
 import { Art, ART, PawnDot } from "../components/common";
 import { tierName, type HostControls, type Dispatch } from "./controls";

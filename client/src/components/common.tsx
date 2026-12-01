@@ -2,13 +2,10 @@ import { useState } from "react";
 import { PAWN_COLORS, type Team } from "../../../shared/game-events";
 
 export const colorHex = (id: string) => PAWN_COLORS.find((c) => c.id === id)?.hex ?? "#ccc";
-export const colorName = (id: string) => PAWN_COLORS.find((c) => c.id === id)?.name ?? id;
-export const animalName = (id: string) => PAWN_COLORS.find((c) => c.id === id)?.animal ?? "";
 export const initial = (name: string) => name.trim().charAt(0).toUpperCase() || "?";
 /** Generated art. Every image has a CSS fallback, so a missing file never breaks play. */
 export const ART = {
   pawn: (color: string) => `/assets/pawns/${color}.webp`,
-  tile: (tier: string) => `/assets/board/${tier.toLowerCase()}.webp`,
   logo: "/assets/ui/logo.webp",
   die: "/assets/ui/die.webp",
   trophy: "/assets/ui/trophy.webp",
@@ -37,9 +34,9 @@ export function PawnDot({ p, size, off }: { p: Pick<Team, "name" | "color">; siz
 
 const PIPS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 
-export function Die({ value, tumbling }: { value: number; tumbling?: boolean }) {
+export function Die({ value }: { value: number }) {
   return (
-    <div className={`die ${tumbling ? "tumble" : ""}`} role="img" aria-label={`die showing ${value}`}>
+    <div className="die" role="img" aria-label={`die showing ${value}`}>
       {[...Array(9).keys()].map((i) => (PIPS[value]?.includes(i) ? <div key={i} className="pip" /> : <div key={i} />))}
     </div>
   );

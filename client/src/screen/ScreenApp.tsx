@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import QRCode from "qrcode";
 import { BIOMES } from "../../../shared/board";
 import { STEP_DELTA, type Phase, type RoomSnapshot, type Team } from "../../../shared/game-events";
 import { WorldStage, type RendererStatus } from "../components/WorldStage";
@@ -41,7 +40,8 @@ function PairHost({ url, localUrl }: { url: string | null; localUrl: string | nu
   useEffect(() => {
     if (!url) return;
     let current = true;
-    QRCode.toDataURL(url, { margin: 4, width: 480, errorCorrectionLevel: "M" })
+    // Loaded on demand: the QR encoder is only needed until the host pairs.
+    import("qrcode").then(({ default: QRCode }) => QRCode.toDataURL(url, { margin: 4, width: 480, errorCorrectionLevel: "M" }))
       .then(src => { if (current) setQr({ url, src }); }).catch(() => {});
     return () => { current = false; };
   }, [url]);

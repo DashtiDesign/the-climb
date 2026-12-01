@@ -121,7 +121,7 @@
   border-radius: 14px; padding: 10px 12px; min-height: 56px; display: flex; flex-direction: column; gap: 2px;
 }
 .host-choice:active { transform: translateY(2px); }
-.host-choice small { font-weight: 700; }
+.host-choice small { font-weight: 800; color: var(--ink-soft); }
 .host-forfeit-alt { margin-top: 4px; }
 
 .host-next { display: flex; align-items: center; gap: 10px; background: #fff3c4; border-radius: 16px; padding: 10px 12px; }

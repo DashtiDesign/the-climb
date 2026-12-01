@@ -30,7 +30,7 @@
   padding: .5em .8em .6em; background: #133e49e8; border-radius: .7em;
   max-width: 40vw; box-shadow: 0 4px 14px #0f414332; pointer-events: none;
 }
-.show-caption > div:first-child, .show-kicker {
+.show-caption > div:first-child {
   font-size: .7em; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; opacity: .92;
 }
 .show-caption h2 { font-size: 1.3em; line-height: 1.12; }

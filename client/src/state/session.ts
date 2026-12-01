@@ -10,4 +10,3 @@ export function saveSession(role: string, session: Session | null) {
     else sessionStorage.removeItem(key(role));
   } catch { /* Session still runs when browser storage is unavailable. */ }
 }
-export const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;

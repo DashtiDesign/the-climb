@@ -2,7 +2,7 @@ import express from "express";
 import { createServer } from "node:http";
 import { networkInterfaces } from "node:os";
 import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Server } from "socket.io";
 import { RoomStore, matches, hash, type SessionRoom } from "./room-store";
@@ -24,6 +24,15 @@ app.get("/api/info", (_req, res) => res.json({ port: PORT, publicUrl: process.en
 app.get("/api/health", (_req, res) => res.json({ ok: true, rooms: rooms.size }));
 app.use("/api", (_req, res) => res.sendStatus(404));
 if (existsSync(DIST)) {
+  // Serve the build's precompressed .gz copies (scripts/precompress.ts) to browsers that accept gzip.
+  app.use((req, res, next) => {
+    if (!/\.(js|css|svg|json)$/.test(req.path) || !/\bgzip\b/.test(String(req.headers["accept-encoding"] ?? ""))) return next();
+    let file: string;
+    try { file = resolve(DIST, "." + decodeURIComponent(req.path)); } catch { return next(); }
+    if (!file.startsWith(DIST + sep) || !existsSync(file + ".gz")) return next();
+    res.vary("Accept-Encoding").type(extname(file)).set("Content-Encoding", "gzip");
+    res.sendFile(file + ".gz", { maxAge: "1h" });
+  });
   app.use(express.static(DIST, { index: false, maxAge: "1h" }));
   app.get(/^\/(?:tv|screen|host(?:\/[A-Za-z0-9]{4})?|world-check)?\/?$/, (_req, res) => res.sendFile(join(DIST, "index.html")));
 }

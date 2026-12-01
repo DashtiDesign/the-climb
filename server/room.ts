@@ -1,4 +1,4 @@
-import { STANDARD_BOARD, restoreBoard } from "../shared/board";
+import { restoreBoard } from "../shared/board";
 import { FORFEITS, type ForfeitAction } from "../shared/forfeit-content";
 import {
   BUILD_VERSION, MOVE_MS_PER_STEP, MOVE_MS_PER_STEP_REDUCED, PAWN_COLORS, STEP_DELTA,

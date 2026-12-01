@@ -44,15 +44,6 @@ export const sfx = {
   turn: () => tone(880, 0, 0.15, "sine", 0.08),
 };
 
-/** Unlock audio on first user gesture (iOS). */
-export function unlockAudioOnGesture() {
-  const h = () => {
-    ac();
-    window.removeEventListener("pointerdown", h);
-  };
-  window.addEventListener("pointerdown", h);
-}
-
 // Quiet environmental beds sit behind speech and the existing game-show cues.
 type Soundscape = { filter: BiquadFilterType; cutoff: number; volume: number; rate: number };
 const beds: Record<BiomeId, Soundscape> = {

@@ -56,6 +56,6 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Development runs Vite on port 5173 with Socket.IO and HTTP API traffic proxied to the Node server on port 3000. Open the Vite address with `/tv`. For an installed Chromium, set `CHROMIUM_PATH` and skip the browser installation. Build before the browser tests, which start the production server and create separate temporary room saves. On game night use the production build so the laptop serves only the built client and its local assets.
+Development runs Vite on port 5173 with Socket.IO and HTTP API traffic proxied to the Node server on port 3000. Open the Vite address with `/tv`. For an installed Chromium, set `CHROMIUM_PATH` and skip the browser installation. Build before the browser tests, which start the production server and create separate temporary room saves. On game night use the production build so the laptop serves only the built client and its local assets. The build also writes gzip copies of its scripts and styles, which the server sends to browsers that accept them, so the TV loads about a third of the bytes over Wi-Fi.
 
 The unit suite covers the rules engine, tier content, deck behavior, hidden-answer projections and renderer adapter. Browser and transport tests exercise the normal host and TV routes, role credentials and recovery. Physical Wi-Fi, TV viewing distance and supplies still require a check in the actual venue.
