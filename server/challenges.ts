@@ -29,7 +29,7 @@ export const challengeFormats: Record<ChallengeId, Format> = {
   taboo: { name:"Taboo", rules:"Describe each secret target without saying it, its forbidden words or their obvious variants.", needsPartner:true, packs:taboo.length,
     levels:levels([3,3,4],[60,45,45],(n,i) => `Guess ${n} targets · ${[2,3,5][i]} forbidden words per card`) },
   trivia: { name:"Trivia", rules:"Answer each question aloud. The host can accept equivalent answers and reveal the solution.", packs:trivia.length,
-    levels:levels([2,2,3],untimed,(_,i) => i === 2 ? "Get 3 consecutive answers right" : "Answer 2 of 3 correctly") },
+    levels:levels([2,2,3],untimed,(_,i) => i === 2 ? "Get 3 right in a row. One miss ends it" : "Answer 2 of 3 correctly") },
   zoomed_in: { name:"Zoomed In", rules:"Identify the subject of the cropped photograph. Say your guess before the host shows the answer.", packs:photos.length,
     levels:levels([3,2,1],untimed,n => n === 1 ? "Identify it from the first crop" : `Identify it within ${n} crops`) },
   the_connection: { name:"The Connection", rules:"Find what links the four clues in each set. Explain the connection aloud.", packs:connections.length,
@@ -119,7 +119,7 @@ function controlsFor(s: ChallengeSession): ChallengeControl[] {
   const {id,pack,tier,index} = s;
   if (id === "trivia" || id === "the_connection") {
     const rounds = id === "trivia" ? trivia[pack][tier] : connections[pack][tier];
-    return answerControls(s,index < rounds.length - 1 || (id === "trivia" && tier === "RED"));
+    return answerControls(s,index < rounds.length - 1);
   }
   if (id === "closest_wins") return s.revealed ? [{action:"tiebreak",label:"Fresh tie-breaker"}] : [reveal];
   if (s.done) return [];
@@ -190,7 +190,9 @@ function describe(s: ChallengeSession): { view: ChallengeView; clue:string|null;
         view.prompt = card.question;
         view.items = card.options ?? [];
         clue = card.answer; notes = card.alternatives ? `Also accept: ${card.alternatives}` : "Accept equivalent verbal answers.";
-        view.progress = `Question ${s.priorQuestions+index+1} · ${score} / ${target}${tier === "RED" ? " consecutive" : " correct"}`;
+        view.progress = `Question ${s.priorQuestions+index+1} · ${score} / ${target}${tier === "RED" ? " in a row" : " correct"}`;
+        if (s.done) view.progress += score >= target ? (tier === "RED" ? " · streak complete" : " · target reached")
+          : (tier === "RED" ? " · streak broken" : " · too many misses");
       } else {
         const set = connections[pack][tier][index];
         view.prompt = "What connects these four clues?";
@@ -277,12 +279,7 @@ export function applyChallengeAction(s: ChallengeSession, payload: ChallengeActi
     case "deliver": s.delivering = true; resetTimer = true; break;
     case "next":
       if (id === "same_brain" && s.index+1 === target) { s.done = true; break; }
-      if (id === "trivia" && tier === "RED" && s.index === trivia[pack][tier].length-1) {
-        if (!history || !rng) throw Error("A new question needs the room's draw history.");
-        s.pack = choosePack(id,history,rng,tier);
-        s.priorQuestions += s.index+1;
-        s.index = 0;
-      } else s.index++;
+      s.index++;
       s.scored = false; s.revealed = false; s.call = null;
       if (id === "word_chain") s.done = s.index === target;
       if (id === "category_battle") { s.side = s.side === "Active team" ? "Opponent" : "Active team"; resetTimer = true; }
@@ -291,7 +288,6 @@ export function applyChallengeAction(s: ChallengeSession, payload: ChallengeActi
     case "incorrect":
     case "skip":
       if (control.action === "correct") s.score++;
-      else if (id === "trivia" && tier === "RED") s.score = 0;
       if (id === "charades" || id === "taboo") {
         s.index++;
         s.done = s.score >= target;
@@ -302,8 +298,13 @@ export function applyChallengeAction(s: ChallengeSession, payload: ChallengeActi
         }
       } else if (id === "trivia" || id === "the_connection") {
         s.scored = true;
-        s.done = id === "trivia" && tier === "RED" ? s.score >= target :
-          s.index === (id === "trivia" ? trivia[pack][tier] : connections[pack][tier]).length - 1;
+        const rounds = (id === "trivia" ? trivia[pack][tier] : connections[pack][tier]).length;
+        const misses = s.index + 1 - s.score;
+        // Trivia ends as soon as the result is decided: Red on its first miss, Green and Yellow
+        // once two answers are right or a pass is no longer possible. The host still presses Pass or Fail.
+        s.done = id === "trivia"
+          ? s.score >= target || (tier === "RED" ? misses > 0 : misses > rounds - target) || s.index === rounds - 1
+          : s.index === rounds - 1;
       } else s.done = s.score >= (id === "the_auction" ? s.bid : target);
       break;
   }

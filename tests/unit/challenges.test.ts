@@ -130,12 +130,34 @@ describe("social challenge library", () => {
       expect(t.tv().items).toEqual([]);
       expect(JSON.stringify(t.tv())).not.toContain(t.phone().clue!);
     }
+    // Red: one miss ends the streak and no further question is offered.
     const hard = turn("trivia","RED");
     hard.act("correct"); hard.act("next"); hard.act("incorrect");
-    expect(hard.s.score).toBe(0);
-    for (let i=0;i<3;i++) { hard.act("next"); hard.act("correct"); }
     expect(hard.s.done).toBe(true);
-    expect(hard.s.pack).not.toBe(0);
+    expect(hard.tv().progress).toContain("streak broken");
+    expect(hard.phone().controls.map(c => c.action)).not.toContain("next");
+    expect(() => hard.act("next")).toThrow();
+    // Red: three right in a row completes it within one pack.
+    const streak = turn("trivia","RED");
+    streak.act("correct"); streak.act("next"); streak.act("correct"); streak.act("next"); streak.act("correct");
+    expect(streak.s.done).toBe(true);
+    expect(streak.tv().progress).toContain("streak complete");
+    expect(streak.s.pack).toBe(0);
+  });
+
+  it.each(["GREEN","YELLOW"] as const)("ends %s trivia as soon as 2 of 3 is decided", tier => {
+    const pass = turn("trivia",tier);
+    pass.act("correct"); pass.act("next"); pass.act("correct");
+    expect(pass.s.done).toBe(true);
+    expect(pass.tv().progress).toContain("target reached");
+    const fail = turn("trivia",tier);
+    fail.act("incorrect"); fail.act("next"); expect(fail.s.done).toBe(false);
+    fail.act("incorrect");
+    expect(fail.s.done).toBe(true);
+    expect(fail.tv().progress).toContain("too many misses");
+    const decider = turn("trivia",tier);
+    decider.act("correct"); decider.act("next"); decider.act("incorrect"); expect(decider.s.done).toBe(false);
+    decider.act("next"); decider.act("correct"); expect(decider.s.done).toBe(true);
   });
 
   it("keeps all four Connection clues public and advances between adjudicated sets", () => {
