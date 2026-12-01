@@ -5,7 +5,7 @@ import {
   applyChallengeAction, challengeFormats, challengePackCount, challengePrivate, challengePublic,
   createChallenge, drawChallenge, newChallengeHistory, validateChallenges,
 } from "../../server/challenges";
-import { chainPhrases, chainWords, comparisons } from "../../server/challenge-packs";
+import { chainPhrases, chainWords, comparisons, photos } from "../../server/challenge-packs";
 import { Rng } from "../../server/rng";
 
 const approved: ChallengeId[] = ["same_brain","wavelength","quickfire","word_chain","charades","taboo","trivia","zoomed_in","the_connection","closest_wins","the_auction","category_battle","higher_lower"];
@@ -31,17 +31,22 @@ describe("social challenge library", () => {
   it("avoids six recent formats, exhausts each pack pool before reuse, and supports small teams", () => {
     const history = newChallengeHistory();
     const rng = new Rng(9999);
-    const seen: Partial<Record<ChallengeId,number[]>> = {};
+    // Zoomed In has an easy and a hard photo pool; every other format has one pool.
+    const seen: Record<string,number[]> = {};
+    const pool = (id: ChallengeId, pack: number) => id === "zoomed_in" ? id + ":" + photos[pack].level : id;
+    const size = (key: string) => key.startsWith("zoomed_in:")
+      ? photos.filter(p => "zoomed_in:" + p.level === key).length : challengeFormats[key as ChallengeId].packs;
     for (let i=0; i<500; i++) {
       const previous = [...history.recent];
       const s = drawChallenge(tiers[i%3],{teamCount:2,memberCount:3},history,rng);
       expect(previous).not.toContain(s.id);
-      const packs = seen[s.id] ?? [];
-      if (packs.length === challengeFormats[s.id].packs) packs.length = 0;
+      const key = pool(s.id, s.pack);
+      const packs = seen[key] ?? [];
+      if (packs.length === size(key)) packs.length = 0;
       expect(packs).not.toContain(s.pack);
-      seen[s.id] = [...packs,s.pack];
+      seen[key] = [...packs,s.pack];
     }
-    expect(Object.keys(seen).sort()).toEqual([...approved].sort());
+    expect([...new Set(Object.keys(seen).map(k => k.split(":")[0]))].sort()).toEqual([...approved].sort());
     for (let i=0; i<100; i++) {
       const s = drawChallenge("RED",{teamCount:1,memberCount:1},history,rng);
       expect(challengeFormats[s.id].needsPartner || challengeFormats[s.id].needsOpponent).toBeFalsy();
@@ -156,6 +161,29 @@ describe("social challenge library", () => {
     expect(new Set(srcs).size).toBe(max+1);
     expect(srcs.every(src => /^\/assets\/crops\/[a-f0-9]{20}\.webp$/.test(src))).toBe(true);
     expect(t.tv().reveal).toBe(t.phone().clue);
+  });
+
+  it.each(tiers)("draws Zoomed In photos from the pool for the landing tier (%s)", tier => {
+    const rng = new Rng(7);
+    const levels = new Set<string>();
+    for (let i = 0; i < 600; i++) {
+      const s = drawChallenge(tier, { teamCount: 2 }, newChallengeHistory(), rng);
+      if (s.id === "zoomed_in") levels.add(photos[s.pack].level);
+    }
+    expect([...levels]).toEqual([tier === "RED" ? "hard" : "easy"]);
+  });
+
+  it("works through the whole hard pool before repeating a Red photo", () => {
+    const rng = new Rng(3);
+    const history = newChallengeHistory();
+    const hard = photos.flatMap((p, i) => p.level === "hard" ? [i] : []);
+    const seen: number[] = [];
+    while (seen.length < hard.length) {
+      history.recent = [];
+      const s = drawChallenge("RED", { teamCount: 2 }, history, rng);
+      if (s.id === "zoomed_in") seen.push(s.pack);
+    }
+    expect(new Set(seen).size).toBe(hard.length);
   });
 
   it("runs verbal estimation, auction and alternating battle without guest clients", () => {

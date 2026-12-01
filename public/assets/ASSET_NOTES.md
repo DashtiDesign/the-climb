@@ -19,7 +19,7 @@ chunky rounded 3D forms. Inspired by the *feel* of modern party games; every pro
 | `ui/die.webp`, `ui/trophy.webp` | Toy die, crown on cushion | 256 / 320px |
 | `ui/card-green.webp`, `ui/card-yellow.webp`, `ui/card-red.webp` | Matching forfeit card backs (leaf, diamond, triangle), generated together as one set at TV resolution | 480px wide |
 
-Refinement pass (1 December 2026, 56 further Weave credits): card backs, format badges and the Zoomed In photographs, all with GPT Image 2.6.
+Refinement pass (1 December 2026, 56 further Weave credits, then 80 for the hard Zoomed In pool): card backs, format badges and the Zoomed In photographs, all with GPT Image 2.6.
 
 ## Size budget
 
@@ -34,7 +34,12 @@ Each image is sized to its largest on-screen use (a 4K TV or a 3x phone) and enc
 
 ## Challenge photographs and fallbacks
 
-Zoomed In uses five colour studio photographs generated for this game (strawberry, pineapple, tennis ball, brass dallah, peacock feather). Each subject has three crops cut from the one photograph, tightest first, plus the full 1024x768 reveal. File names are random so the public image URL never names the answer.
+Zoomed In uses colour studio photographs generated for this game, in two pools:
+
+- **Easy (Green and Yellow):** strawberry, pineapple, tennis ball, brass dallah, peacock feather. First crop about 20% of the frame.
+- **Hard (Red only):** golf ball, kiwi, bubble wrap, kitchen sponge, cheese grater, zip, toothbrush, sesame bun, pine cone, dates. Shot at 3840x2160 so the first crop can be 7 to 10% of the frame (chosen on a misleading texture) and stay sharp.
+
+Each subject has three crops cut from its one photograph, tightest first, plus a 1024x768 reveal. File names are random so the public image URL never names the answer.
 
 The interface preserves text or simple visual fallbacks when artwork fails. A missing challenge photograph can be replaced by the host. The Three.js scene uses original geometry in `client/src/world/` and falls back to the same board in 2D.
 

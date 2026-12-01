@@ -73,12 +73,25 @@ export const trivia: ThreeLevels<Question[]>[] = [
   },
 ];
 
-export const photos = [
-  { files: ["5db25e95c441b1ebf1ab", "49f8d8d58a84e9c49ac1", "f574483d8bdd2d8699c8", "130feb9232b4c620461e"], answer: "A strawberry", credit: "Generated for The Climb with GPT Image 2.6 via Figma Weave" },
-  { files: ["5bef8f7f3427bb86d6dc", "038c5cca73a6e7a8253c", "521533df0fcfd07801dd", "b18eefefc673f9df495b"], answer: "A pineapple", credit: "Generated for The Climb with GPT Image 2.6 via Figma Weave" },
-  { files: ["681245ad1a1e79fb46fb", "304f47be4af016c0c442", "b1c40212360e1e35022b", "03ab75d40e80b5baf1ca"], answer: "A tennis ball", credit: "Generated for The Climb with GPT Image 2.6 via Figma Weave" },
-  { files: ["cd94cd66c2a2e83d4c2c", "5987fae2a6c72ca36f06", "ebec4091d357ad35b40e", "1d7c212610dd3e1836cc"], answer: "An Arabic coffee pot (dallah)", credit: "Generated for The Climb with GPT Image 2.6 via Figma Weave" },
-  { files: ["ea08f9a6f4f2d06494ac", "2eca486f414b8aaccd30", "ac358873d194db3f869f", "ee7c0cf3649e0c256805"], answer: "A peacock feather", credit: "Generated for The Climb with GPT Image 2.6 via Figma Weave" },
+export interface Photo { files: string[]; answer: string; credit: string; level: "easy" | "hard" }
+// Easy subjects serve Green and Yellow. Hard subjects are misleading close-ups for Red,
+// shot at 4K so the first crop can be about a tenth of the frame and stay sharp.
+export const photos: Photo[] = [
+  { files: ["5db25e95c441b1ebf1ab", "49f8d8d58a84e9c49ac1", "f574483d8bdd2d8699c8", "130feb9232b4c620461e"], answer: "A strawberry", credit: "Generated for The Climb with GPT Image 2.6 via Figma Weave", level: "easy" },
+  { files: ["5bef8f7f3427bb86d6dc", "038c5cca73a6e7a8253c", "521533df0fcfd07801dd", "b18eefefc673f9df495b"], answer: "A pineapple", credit: "Generated for The Climb with GPT Image 2.6 via Figma Weave", level: "easy" },
+  { files: ["681245ad1a1e79fb46fb", "304f47be4af016c0c442", "b1c40212360e1e35022b", "03ab75d40e80b5baf1ca"], answer: "A tennis ball", credit: "Generated for The Climb with GPT Image 2.6 via Figma Weave", level: "easy" },
+  { files: ["cd94cd66c2a2e83d4c2c", "5987fae2a6c72ca36f06", "ebec4091d357ad35b40e", "1d7c212610dd3e1836cc"], answer: "An Arabic coffee pot (dallah)", credit: "Generated for The Climb with GPT Image 2.6 via Figma Weave", level: "easy" },
+  { files: ["ea08f9a6f4f2d06494ac", "2eca486f414b8aaccd30", "ac358873d194db3f869f", "ee7c0cf3649e0c256805"], answer: "A peacock feather", credit: "Generated for The Climb with GPT Image 2.6 via Figma Weave", level: "easy" },
+  { files: ["01613067734d46690ccc", "1cbc3ed40bd4b99d31f3", "af13bf5cb1cb86ea898e", "f04bf7b98ef776f07d5e"], answer: "A golf ball", credit: "Generated for The Climb with GPT Image 2.6 via Figma Weave", level: "hard" },
+  { files: ["6c183165c4f0f1f3b707", "861a2763ca41be9b58da", "2112572a49396eb4840e", "51fc785804ec0600e4fe"], answer: "A kiwi fruit", credit: "Generated for The Climb with GPT Image 2.6 via Figma Weave", level: "hard" },
+  { files: ["fec97455682c21cde617", "0faee41d8adb9aa637ec", "4693e491af930da973a8", "dd83ea5ab596b5006dd2"], answer: "Bubble wrap", credit: "Generated for The Climb with GPT Image 2.6 via Figma Weave", level: "hard" },
+  { files: ["ae93bd87d33a12e6e6af", "2cec588f2225e332b42a", "9726aef72862bf66becd", "2c761ca75274bb6a8256"], answer: "A kitchen sponge", credit: "Generated for The Climb with GPT Image 2.6 via Figma Weave", level: "hard" },
+  { files: ["09668a2e72db26863205", "e0250498abe3ac455402", "07b569417d47dee703e2", "cde90245198dab144109"], answer: "A cheese grater", credit: "Generated for The Climb with GPT Image 2.6 via Figma Weave", level: "hard" },
+  { files: ["b418c7ca992f5dd593e8", "3af6eeb74003f2309b69", "202219f3932f8caef749", "949988b591e2f8898019"], answer: "A zip", credit: "Generated for The Climb with GPT Image 2.6 via Figma Weave", level: "hard" },
+  { files: ["4a7d8d9467db581498b4", "275aadf581b68062e068", "ae0f398331c082c695da", "36b36a6f1ae8b65c302d"], answer: "A toothbrush", credit: "Generated for The Climb with GPT Image 2.6 via Figma Weave", level: "hard" },
+  { files: ["a8589b88ccf63b378cba", "520c762317584cd24b5a", "b60f1c2ff6b5a345bb72", "6ed293eaa721f2651306"], answer: "A sesame burger bun", credit: "Generated for The Climb with GPT Image 2.6 via Figma Weave", level: "hard" },
+  { files: ["92cf57b9e146ec602193", "bff741d1031b7f752bf7", "67548c97314fbf0eb865", "30633429bd27020655c6"], answer: "A pine cone", credit: "Generated for The Climb with GPT Image 2.6 via Figma Weave", level: "hard" },
+  { files: ["763dda7e2d74811c4b1b", "02eb890fc4803fe1c6fa", "03a6e1f7a966bd3854bd", "33054d0e673e6436c8b7"], answer: "Dates (the fruit)", credit: "Generated for The Climb with GPT Image 2.6 via Figma Weave", level: "hard" },
 ];
 // Crops run from the tightest detail (index 0) to the full photograph (index 3). File names are
 // random so the answer never appears in a public image URL.

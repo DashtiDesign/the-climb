@@ -61,18 +61,25 @@ export interface ChallengeSession {
 function photoAvailable(index: number) {
   return photos[index].files.every(file => existsSync(fileURLToPath(new URL(`../public/assets/crops/${file}.webp`, import.meta.url))));
 }
-function availablePacks(id: ChallengeId) {
-  return Array.from({length:challengeFormats[id].packs}, (_,i) => i).filter(i => id !== "zoomed_in" || photoAvailable(i));
+// Zoomed In keeps two photo pools: Red draws the hard close-ups, Green and Yellow the easier ones.
+// If a tier's pool has no usable photos, any available photo keeps the turn playable.
+function availablePacks(id: ChallengeId, tier?: Tier) {
+  const all = Array.from({length:challengeFormats[id].packs}, (_,i) => i).filter(i => id !== "zoomed_in" || photoAvailable(i));
+  if (id !== "zoomed_in" || !tier) return all;
+  const level = tier === "RED" ? "hard" : "easy";
+  const pool = all.filter(i => photos[i].level === level);
+  return pool.length ? pool : all;
 }
-function choosePack(id: ChallengeId, history: ChallengeHistory, rng: Rng) {
-  const available = availablePacks(id);
+function choosePack(id: ChallengeId, history: ChallengeHistory, rng: Rng, tier?: Tier) {
+  const available = availablePacks(id, tier);
   if (!available.length) throw Error("This challenge has no available packs.");
   let used = history.used[id] ?? [];
   let choices = available.filter(i => !used.includes(i));
   if (!choices.length) {
     choices = available.filter(i => i !== used.at(-1));
     if (!choices.length) choices = available;
-    used = [];
+    // Reshuffle only this pool; keep the other pool's history.
+    used = used.filter(i => !available.includes(i));
   }
   const pack = rng.pick(choices);
   history.used[id] = [...used, pack];
@@ -81,7 +88,7 @@ function choosePack(id: ChallengeId, history: ChallengeHistory, rng: Rng) {
 export function drawChallenge(tier: Tier, group: { teamCount:number; memberCount?:number }, history: ChallengeHistory, rng: Rng): ChallengeSession {
   const available = ids.filter(id => {
     const f = challengeFormats[id];
-    return (!f.needsPartner || group.memberCount !== 1) && (!f.needsOpponent || group.teamCount >= 2) && availablePacks(id).length > 0;
+    return (!f.needsPartner || group.memberCount !== 1) && (!f.needsOpponent || group.teamCount >= 2) && availablePacks(id, tier).length > 0;
   });
   let pool = available.filter(id => !history.recent.includes(id));
   if (!pool.length) {
@@ -90,7 +97,7 @@ export function drawChallenge(tier: Tier, group: { teamCount:number; memberCount
   }
   const id = rng.pick(pool);
   history.recent = [...history.recent,id].slice(-6);
-  return createChallenge(id,tier,choosePack(id,history,rng),rng);
+  return createChallenge(id,tier,choosePack(id,history,rng,tier),rng);
 }
 export function createChallenge(id: ChallengeId, tier: Tier, pack: number, rng: Rng): ChallengeSession {
   return { id,tier,pack,index:0,priorQuestions:0,score:0,revealed:false,scored:false,done:false, target:id === "wavelength" ? rng.int(0,100) : null,
@@ -254,7 +261,7 @@ export function applyChallengeAction(s: ChallengeSession, payload: ChallengeActi
       break;
     case "tiebreak":
       if (!history || !rng) throw Error("A new question needs the room's draw history.");
-      s.pack = choosePack("closest_wins",history,rng); s.revealed = false; break;
+      s.pack = choosePack("closest_wins",history,rng,tier); s.revealed = false; break;
     case "higher":
     case "lower": {
       const [a,b] = comparisons[pack].items.slice(s.index,s.index+2);
@@ -272,7 +279,7 @@ export function applyChallengeAction(s: ChallengeSession, payload: ChallengeActi
       if (id === "same_brain" && s.index+1 === target) { s.done = true; break; }
       if (id === "trivia" && tier === "RED" && s.index === trivia[pack][tier].length-1) {
         if (!history || !rng) throw Error("A new question needs the room's draw history.");
-        s.pack = choosePack(id,history,rng);
+        s.pack = choosePack(id,history,rng,tier);
         s.priorQuestions += s.index+1;
         s.index = 0;
       } else s.index++;
@@ -290,7 +297,7 @@ export function applyChallengeAction(s: ChallengeSession, payload: ChallengeActi
         s.done = s.score >= target;
         if (!s.done && s.index === (id === "charades" ? charades[pack] : taboo[pack]).length) {
           if (!history || !rng) throw Error("A new word needs the room's draw history.");
-          s.pack = choosePack(id,history,rng);
+          s.pack = choosePack(id,history,rng,tier);
           s.index = 0;
         }
       } else if (id === "trivia" || id === "the_connection") {
@@ -335,7 +342,8 @@ export function validateChallenges(): string[] {
     for (const pack of connections) check(pack[tier].length >= challengeFormats.the_connection.levels[tier].target && pack[tier].every(set => set.answer && set.words.length === 4 && new Set(set.words).size === 4), "Incomplete Connection set.");
     for (const pack of estimates) check(pack[tier].question && Number.isFinite(pack[tier].answer) && pack[tier].unit && pack[tier].basis, "An estimate needs a numeric answer, unit and basis.");
   }
-  for (const [i,p] of photos.entries()) check(p.answer && p.credit && p.files.length === 4 && new Set(p.files).size === 4 && p.files.every(file => /^[a-f0-9]{20}$/.test(file)) && photoAvailable(i), "Zoomed In needs three local crops and a separate full photograph.");
+  check(photos.some(p => p.level === "easy") && photos.some(p => p.level === "hard"), "Zoomed In needs an easy and a hard photo pool.");
+  for (const [i,p] of photos.entries()) check((p.level === "easy" || p.level === "hard") && p.answer && p.credit && p.files.length === 4 && new Set(p.files).size === 4 && p.files.every(file => /^[a-f0-9]{20}$/.test(file)) && photoAvailable(i), "Zoomed In needs three local crops and a separate full photograph.");
   for (const pack of comparisons) check(pack.basis && pack.unit && pack.source && pack.items.length >= 8 &&
     new Set(pack.items.map(([,v]) => v)).size === pack.items.length && pack.items.every(([item,value]) => item && Number.isFinite(value)),
     "Higher or Lower needs eight or more distinct values measured on a common, sourced basis.");
