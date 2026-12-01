@@ -74,14 +74,14 @@ export const trivia: ThreeLevels<Question[]>[] = [
 ];
 
 export const photos = [
-  { files: ["dfff7fd4dc6fa814589c", "9f33daaa1b81fca9f90d", "5ca639768c495eb33460", "91b1cdaa5a8ba6481c67"], answer: "A cup of coffee", credit: "Rachel Michetti / Pikolo Espresso Bar, CC0" },
-  { files: ["37de20ada474ad95445a", "e08b507464e1b9feffd2", "615a1ee590cb7b080901", "d7ebfb756ffc771947df"], answer: "A wall clock", credit: "Stefan van der Walt, public domain" },
-  { files: ["da9ab35c393f921385f3", "3166fd0a503f35d7aab5", "a58c036e11c70d3bb7d1", "00f65141fab234b9845b"], answer: "Coins", credit: "Brooklyn Museum Collection, no known copyright restrictions" },
-  { files: ["bb1d765671de3cceaf3f", "0321b908dc46d9b0eb3c", "1e9632bec7d468ae1e26", "5f322157748696740fa8"], answer: "A brick wall", credit: "CC0Textures, Bricks25, CC0" },
-  { files: ["705bf7be9911b22ef074", "b7bddfbcd4a12ea7ac1e", "8de83002c30635d53a86", "2461dfc8ea717a20d8a6"], answer: "A camera tripod", credit: "Lav Varshney, CC0" },
+  { files: ["5db25e95c441b1ebf1ab", "49f8d8d58a84e9c49ac1", "f574483d8bdd2d8699c8", "130feb9232b4c620461e"], answer: "A strawberry", credit: "Generated for The Climb with GPT Image 2.6 via Figma Weave" },
+  { files: ["5bef8f7f3427bb86d6dc", "038c5cca73a6e7a8253c", "521533df0fcfd07801dd", "b18eefefc673f9df495b"], answer: "A pineapple", credit: "Generated for The Climb with GPT Image 2.6 via Figma Weave" },
+  { files: ["681245ad1a1e79fb46fb", "304f47be4af016c0c442", "b1c40212360e1e35022b", "03ab75d40e80b5baf1ca"], answer: "A tennis ball", credit: "Generated for The Climb with GPT Image 2.6 via Figma Weave" },
+  { files: ["cd94cd66c2a2e83d4c2c", "5987fae2a6c72ca36f06", "ebec4091d357ad35b40e", "1d7c212610dd3e1836cc"], answer: "An Arabic coffee pot (dallah)", credit: "Generated for The Climb with GPT Image 2.6 via Figma Weave" },
+  { files: ["ea08f9a6f4f2d06494ac", "2eca486f414b8aaccd30", "ac358873d194db3f869f", "ee7c0cf3649e0c256805"], answer: "A peacock feather", credit: "Generated for The Climb with GPT Image 2.6 via Figma Weave" },
 ];
-// Archival image sources and rights: scikit-image v0.23.2, skimage/data/_fetchers.py
-// https://github.com/scikit-image/scikit-image/tree/v0.23.2/skimage/data
+// Crops run from the tightest detail (index 0) to the full photograph (index 3). File names are
+// random so the answer never appears in a public image URL.
 
 interface SetOfFour { words: string[]; answer: string }
 const set = (words: string, answer: string): SetOfFour => ({ words: words.split("|"), answer });

@@ -13,6 +13,10 @@ export const ART = {
   die: "/assets/ui/die.webp",
   trophy: "/assets/ui/trophy.webp",
   hero: "/assets/ui/hero.webp",
+  /** Challenge format badge, one per approved format ID. */
+  format: (id: string) => `/assets/formats/${id}.webp`,
+  /** Forfeit deck back for GREEN, YELLOW or RED. */
+  cardBack: (tier: string) => `/assets/ui/card-${tier.toLowerCase()}.webp`,
 };
 
 /** <img> that hides itself (or shows a fallback) if the file fails to load. */

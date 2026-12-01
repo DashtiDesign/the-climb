@@ -41,7 +41,7 @@ function GameTurn({ state, dispatch, offset }: HostControls & {offset: number}) 
     case "LOBBY": return <TeamSetup state={state} dispatch={dispatch}/>;
     case "WAITING_FOR_ROLL": return <section className="card col host-roll">
       <div className="host-kicker">Physical die</div><h1>Enter the roll</h1>
-      <p>Ask {team?.name} to roll the die. Tap the number showing.</p>
+      <p>Ask <b>{team?.name}</b> to roll the die, then tap the number facing up.</p>
       <div className="host-dice">{[1,2,3,4,5,6].map(value => <button className="btn host-die" key={value}
         aria-label={'Enter roll ' + value} onClick={() => dispatch({ type: "submit-roll", value })}>
         <Die value={value}/><b>{value}</b>
@@ -58,9 +58,11 @@ function GameTurn({ state, dispatch, offset }: HostControls & {offset: number}) 
       return state.forfeit && <ForfeitPanel forfeit={state.forfeit} dispatch={dispatch}/>;
     case "TURN_END": {
       const next = state.turnOrder[(state.turnOrder.indexOf(state.activeTeamId!) + 1) % state.turnOrder.length];
+      const nextTeam = state.teams.find(t => t.id === next);
       return <section className="card col"><h1>Turn complete</h1>
-        <p>{team?.name} is on space {team?.tileIndex}. {state.teams.find(t => t.id === next)?.name} rolls next.</p>
-        <button className="btn btn-primary" onClick={() => dispatch({ type: "next-team" })}>Next team</button></section>;
+        <p>{team?.name} is on space {team?.tileIndex}. Wait for any forfeit to finish, then hand over.</p>
+        {nextTeam && <div className="host-next"><PawnDot p={nextTeam}/><div><small>Up next</small><b>{nextTeam.name}</b></div></div>}
+        <button className="btn btn-primary btn-block" onClick={() => dispatch({ type: "next-team" })}>Next team</button></section>;
     }
     case "GAME_OVER": {
       const winner = state.teams.find(t => t.id === state.winnerId);
@@ -74,11 +76,11 @@ function GameTurn({ state, dispatch, offset }: HostControls & {offset: number}) 
     }
     case "ROLL_ACCEPTED":
     case "DICE_MOVEMENT": return <section className="card col center" role="status"><h1>Rolled a {state.diceResult}</h1>
-      <p>{team?.name} is moving on the board.</p></section>;
+      <p>{team?.name} is moving on the board. Undo is in Settings &amp; recovery if this was a mistake.</p></section>;
     case "CHALLENGE_RESULT":
     case "SCORE_MOVEMENT": return <section className="card col center" role="status">
       <h1>{state.outcome === "SUCCESS" ? "Challenge passed" : state.outcome === "FAILURE" ? "Challenge failed" : "Challenge skipped"}</h1>
-      <p>{state.outcome === "VOID" ? "The team stays on its landing space." : "Watch the team move on the TV."}</p></section>;
+      <p>{state.outcome === "VOID" ? "The team stays on its landing space." : state.outcome === "FAILURE" ? "The team moves back, then draws a forfeit." : "Watch the team climb on the TV."}</p></section>;
   }
 }
 
@@ -109,7 +111,7 @@ export function HostApp() {
   };
   useEffect(() => { window.scrollTo(0, 0); }, [state?.phase, state?.activeTeamId, state?.challenge?.id, state?.forfeit?.card?.id]);
   return <main data-biome={region?.id} style={region ? {
-    backgroundImage: 'linear-gradient(to bottom, transparent, rgba(30,37,55,.18)), url(/assets/biomes/' + region.id.toLowerCase() + '.webp)'
+    ['--biome-art' as string]: 'url(/assets/biomes/' + region.id.toLowerCase() + '.webp)'
   } : undefined} className={'phone-bg host-bg' + (state?.settings.highContrast ? ' high-contrast' : '') + (state?.settings.reducedMotion ? ' reduced-motion' : '')}>
     <div className="phone">
       {state && <Header state={state} regionName={region?.name}/>}

@@ -24,9 +24,9 @@ function Standings({ snap, setup = false }: { snap: RoomSnapshot; setup?: boolea
   // Team creation order is available before the host starts a fresh race.
   const roster = teams.length ? teams : [...snap.teams];
   if (!setup) roster.sort((a, b) => b.tileIndex - a.tileIndex);
-  return <section className="show-card show-standings">
+  return <section className={`show-card show-standings ${snap.phase === "GAME_OVER" ? "final" : ""} ${setup && roster.length > 4 ? "many" : ""} ${!setup && roster.length > 5 ? "compact" : ""}`}>
     <h2>{setup ? "Turn order" : "Standings"}</h2>
-    {roster.length ? <ol>{roster.map((team, i) => <li key={team.id} className={team.id === snap.activeTeamId && !setup ? "current" : ""}>
+    {roster.length ? <ol>{roster.map((team, i) => <li key={team.id} className={team.id === (snap.phase === "GAME_OVER" ? snap.winnerId : snap.activeTeamId) && !setup ? "current" : ""}>
       <span className="show-place">{setup ? i + 1 : roster.findIndex(t => t.tileIndex === team.tileIndex) + 1}</span>
       <PawnDot p={team} /><span className="show-team-name">{team.name}
         {snap.reminders.filter(r => r.teamId === team.id).map(r => <small key={r.id}>{r.nominee} · {r.name}</small>)}
@@ -47,7 +47,7 @@ function PairHost({ url, localUrl }: { url: string | null; localUrl: string | nu
   }, [url]);
   return <section className="show-card show-pair">
     <h1>Pair the host phone</h1>
-    <p>Scan on the same Wi-Fi. Everyone else plays in the room.</p>
+    <p>The host scans this on the same Wi-Fi. Nobody else needs a phone.</p>
     {qr && qr.url === url && <img className="show-qr" src={qr.src} alt="Scan to pair the host controller" />}
     {localUrl && <a className="btn btn-primary" href={localUrl} target="_blank" rel="noopener noreferrer">Open host on this laptop</a>}
   </section>;
@@ -60,8 +60,8 @@ function RollPanel({ snap, active }: { snap: RoomSnapshot; active?: Team }) {
       {waiting ? <Art src={ART.die} className="show-die-art" /> : snap.diceResult !== null && <Die value={snap.diceResult} />}
       <div>
         <h1>{waiting ? "Roll the die!" : `Rolled a ${snap.diceResult}`}</h1>
-        <p>{waiting ? "Throw a physical six-sided die. The host enters the number." :
-          snap.landingIndex === null ? "Physical roll confirmed." : `${active?.name ?? "The team"} moves to tile ${snap.landingIndex}.`}</p>
+        <p>{waiting ? <><b>{active?.name ?? "The team"}</b>, throw the die. The host enters your number.</> :
+          snap.landingIndex === null ? "Roll locked in." : `${active?.name ?? "The team"} moves to tile ${snap.landingIndex}.`}</p>
       </div>
     </div>
     {!waiting && snap.landingTier && <Difficulty tier={snap.landingTier} />}
@@ -73,13 +73,14 @@ function ResultPanel({ snap }: { snap: RoomSnapshot }) {
   const success = snap.outcome === "SUCCESS";
   const skipped = snap.outcome === "VOID";
   const movement = snap.phase === "SCORE_MOVEMENT" && snap.lastMove?.kind === "SCORE" ? snap.lastMove : null;
-  return <section className="show-card">
+  const tier = snap.landingTier ? snap.landingTier.charAt(0) + snap.landingTier.slice(1).toLowerCase() : "";
+  return <section className={`show-card show-result-card ${skipped ? "void" : success ? "pass" : "fail"}`}>
     {snap.landingTier && <Difficulty tier={snap.landingTier} />}
-    <h1 className={`show-result ${success ? "pass" : ""}`}>{skipped ? "Challenge skipped" : success ? "Challenge passed!" : "Challenge lost"}</h1>
-    {skipped ? <p>Stay on the landing tile.</p> : <>
-      <div className="show-change">{success ? "+" : "−"}{steps} {steps === 1 ? "space" : "spaces"}</div>
-      {movement && <p>Tile {movement.from} → {movement.to}</p>}
-      {!success && <p>Draw a {snap.landingTier?.toLowerCase()} forfeit after moving.</p>}
+    <h1 className="show-result">{skipped ? "Challenge skipped" : success ? "Challenge passed!" : "Challenge failed"}</h1>
+    {skipped ? <p>No move and no card. Stay on the landing tile.</p> : <>
+      <div className="show-move"><i aria-hidden>{success ? "▲" : "▼"}</i>{success ? "Forward" : "Back"} {steps} {steps === 1 ? "space" : "spaces"}</div>
+      {movement && <p className="show-move-path">Tile {movement.from} → {movement.to === 0 ? "Start" : movement.to}</p>}
+      {!success && <p>Then draw from the {tier} deck.</p>}
     </>}
   </section>;
 }
@@ -100,17 +101,17 @@ function PhasePanel({ snap, clockOffset, active }: { snap: RoomSnapshot; clockOf
     case "TURN_END": {
       const idx = snap.turnOrder.indexOf(snap.activeTeamId ?? "");
       const next = snap.teams.find(t => t.id === snap.turnOrder[(idx + 1) % snap.turnOrder.length]);
-      return <section className="show-card"><h1>Turn complete</h1>
+      return <section className="show-card show-turn-end"><h1>Turn complete</h1>
         {snap.outcome === "VOID" && <p>Challenge skipped. Stay on tile {active?.tileIndex}.</p>}
-        {next && <p>Up next · <b>{next.name}</b></p>}
+        {next && <div className="show-next"><PawnDot p={next} /><div><small>Up next</small><b>{next.name}</b></div></div>}
       </section>;
     }
     case "GAME_OVER": {
       const winner = snap.teams.find(t => t.id === snap.winnerId);
       return <section className="show-card show-winner">
-        {winner && <Art src={ART.trophy} className="show-trophy" />}
+        {winner && <div className="show-winner-art"><Art src={ART.trophy} className="show-trophy" /><PawnDot p={winner} size="lg" /></div>}
         <h1>{winner ? `${winner.name} wins!` : "Game over"}</h1>
-        <p>{winner ? "First to the summit." : "The host ended this game."} The host can start a new race.</p>
+        <p>{winner ? "First to the summit!" : "The host ended this race."} The host can start a new one.</p>
       </section>;
     }
     default: return null;
@@ -181,6 +182,7 @@ export function ScreenApp() {
   const lobby = snap.phase === "LOBBY";
   const challenge = snap.phase === "CHALLENGE_BRIEF" || snap.phase === "CHALLENGE_ACTIVE";
   const gameOver = snap.phase === "GAME_OVER";
+  const forfeitPhase = snap.phase === "FORFEIT_DRAW" || snap.phase === "FORFEIT_ACTIVE";
   const activeBiome = BIOMES.find(b => b.id === biomeId)?.name;
   const classes = ["tv", "show-screen", renderer.mode === "2d" && "show-map", challenge && "with-challenge", snap.settings.reducedMotion && "reduced-motion", snap.settings.highContrast && "high-contrast"].filter(Boolean).join(" ");
   return <main className={classes} data-biome={lobby ? undefined : biomeId}>
@@ -202,15 +204,15 @@ export function ScreenApp() {
       <h2>{lobby ? "Race to the summit" : activeBiome}</h2>
       {!lobby && !gameOver && <div className="show-legend">{TIERS.map(tier => <Difficulty tier={tier} key={tier} />)}</div>}
     </div>
-    <aside className={`show-side ${challenge ? "challenge" : ""}`}>
+    <aside className={`show-side ${challenge ? "challenge" : ""} ${forfeitPhase ? "forfeit" : ""}`}>
       {lobby ? <>
         {!hostPaired ? <PairHost url={pairingUrl} localUrl={localPairingUrl} /> : <section className="show-card">
           <div className={`conn ${hostOnline ? "" : "bad"}`}>{hostOnline ? "Host connected" : "Host reconnecting"}</div>
-          <h1>Team setup</h1><p>Name your teams on the host controller, then start the race.</p>
+          <h1>Team setup</h1><p>The host is adding teams. The race starts soon.</p>
         </section>}
         {(hostPaired || snap.teams.length > 0) && <Standings snap={snap} setup />}
         <section className="show-card show-rules"><h2>How to win</h2>
-          <p>Roll a die and play a challenge. Pass to climb, or move back and draw a matching forfeit. Reach the finish first.</p>
+          <p>Roll the die and take on the challenge where you land. Pass to climb. Fail to slide back and draw a forfeit. First team to the summit wins.</p>
           <div className="show-legend">{TIERS.map(tier => <Difficulty tier={tier} key={tier} />)}</div>
         </section>
       </> : <>

@@ -1,19 +1,27 @@
-.host-bg { background-attachment: fixed; }
-.host-bg .phone { padding-bottom: max(36px, env(safe-area-inset-bottom)); }
+/* Host controller. One-handed phone use: the decision buttons stay anchored at the bottom. */
+
+/* Background art on a fixed layer: iOS ignores background-attachment: fixed, which left a bare band below long pages. */
+.host-bg { position: relative; isolation: isolate; background: #a9dfff; }
+.host-bg::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom, transparent 40%, rgba(30, 37, 55, .22)), var(--biome-art, url(/assets/bg/phone.webp)) 27% 45% / cover no-repeat;
+}
+.host-bg .phone { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
 .host-bg p { margin: 0; line-height: 1.45; }
 .host-bg small { font-size: .87rem; color: var(--ink-soft); }
-.host-bg .card { overflow-wrap: anywhere; }
-.host-bg .btn { font-size: 1rem; }
+.host-bg .card { overflow-wrap: break-word; }
+.host-bg .btn { font-size: 1.05rem; }
 .host-bar { padding: 7px 16px 7px 7px; }
 .host-bar small, .host-bar b { display: block; line-height: 1.2; }
 .host-bar .hud-code { margin-left: auto; }
 .host-brand { width: 62px; object-fit: contain; height: 35px; }
 .host-pair { margin: auto 0; }
 .host-controls, .host-mascots { padding: 0; margin: 0; min-width: 0; border: 0; }
-.host-controls { gap: 16px; }
-.host-controls .btn-sm { font-size: .92rem; }
+.host-controls { gap: 14px; }
+.host-controls .btn-sm { font-size: .95rem; }
 .host-kicker { font-size: .78rem; font-weight: 900; text-transform: uppercase; letter-spacing: .1em; color: #59448c; }
 .host-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.host-span { grid-column: 1 / -1; }
 .host-editor { padding-top: 10px; border-top: 2px solid var(--card-edge); }
 .host-mascots legend { margin-bottom: 10px; font-size: .95rem; }
 .host-roster { display: flex; flex-direction: column; gap: 8px; border-top: 2px solid var(--card-edge); padding-top: 12px; }
@@ -32,29 +40,92 @@
 .host-settings { display: flex; flex-direction: column; }
 .host-details select { max-width: 100%; font: inherit; border: 2px solid var(--card-edge); border-radius: 12px; padding: 10px; min-height: 48px; background: var(--cream); color: var(--ink); }
 .host-reminder { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+/* Tier tokens */
 .host-dot, .host-tier { background-color: var(--tier-bg); color: var(--tier-ink); }
 .host-dot { display: inline-block; width: 13px; height: 13px; border: 2px solid var(--tier-ink); border-radius: 50%; margin-right: 8px; }
-.host-controls .green { --tier-bg: #bbf5b5; --tier-ink: #175638; }
-.host-controls .yellow { --tier-bg: #ffe292; --tier-ink: #624400; }
-.host-controls .red { --tier-bg: #ffd0d8; --tier-ink: #84233e; }
-.host-tier { font-weight: 900; border-radius: 2em; padding: 4px 12px; align-self: flex-start; }
+.host-controls .green { --tier: #2fb866; --tier-bg: #bbf5b5; --tier-ink: #175638; }
+.host-controls .yellow { --tier: #f2b01e; --tier-bg: #ffe292; --tier-ink: #624400; }
+.host-controls .red { --tier: #ec5148; --tier-bg: #ffd0d8; --tier-ink: #84233e; }
+.host-tier { display: inline-block; font-weight: 900; font-size: .85rem; border-radius: 2em; padding: 3px 11px; align-self: flex-start; }
+
+/* Roll */
 .host-dice { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin-top: 8px; }
-.host-die { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 9px; background: var(--cream); }
-.host-die .die { width: 48px; height: 48px; padding: 7px; box-shadow: 0 3px 0 #d6ccf3; }
-.host-prompt, .host-clue { font-size: 1.35rem; line-height: 1.35; }
-.host-goal,.host-reveal { background: var(--cream); padding: 9px 12px; border-radius: 12px; }
+.host-die { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px; background: var(--cream); min-height: 96px; }
+.host-die .die { width: 50px; height: 50px; padding: 7px; box-shadow: 0 3px 0 #d6ccf3; }
+.host-die b { font-size: 1.2rem; }
+
+/* Challenge */
+.host-challenge { border-top: 6px solid var(--tier, var(--card-edge)); }
+.host-challenge-head, .host-forfeit-head { display: flex; align-items: center; gap: 12px; }
+.host-format-icon { width: 64px; height: 64px; object-fit: contain; flex: none; filter: drop-shadow(0 3px 2px rgba(42,31,92,.18)); }
+.host-challenge h1, .host-forfeit h1 { font-size: 28px; line-height: 1.1; margin-top: 4px; }
+.host-goal, .host-reveal { background: var(--cream); padding: 10px 12px; border-radius: 12px; font-weight: 900; }
+.host-goal small { display: block; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; }
+.host-rules { color: var(--ink-soft); }
+.host-public { display: flex; flex-direction: column; gap: 8px; border-top: 2px dashed var(--card-edge); padding-top: 10px; }
+.host-public > small { font-size: .72rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
+.host-prompt, .host-clue { font-size: 1.3rem; line-height: 1.3; }
+.host-reveal { background: #fff0b0; }
 .host-private { background: #eee6ff; }
-.host-clue { white-space: pre-line; font-size: clamp(1.5rem, 7vw, 2rem); padding: 20px 0; }
-.host-handoff { background: #eee6ff; color: var(--ink); width: min(92vw, 520px); max-height: 88dvh; border: 0; }
-.host-handoff::backdrop { background: #28233e; }
-.host-crop { width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 12px; }
+.host-crop { width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 12px; background: #233a3d; }
 .host-crop img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .host-items { margin: 0; padding-left: 1.4em; line-height: 1.5; }
 .host-scale { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
 .host-scale span { flex: none; }
-.host-time { border-radius: 8px; color: #fff; background: var(--ink); padding: 3px 8px; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+
+.host-timer { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.host-time { align-self: center; color: var(--ink); font-size: 3.4rem; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.host-time.urgent { color: #c2570c; }
+.host-time.expired { color: var(--red-dark); }
+.host-expired { text-align: center; font-weight: 900; color: var(--red-dark); }
+
+.host-run h2 { font-size: 20px; }
+.host-progress { background: var(--ink); color: #fff; border-radius: 14px; padding: 10px 14px; font-size: 1.15rem; font-weight: 900; text-align: center; font-variant-numeric: tabular-nums; }
+.host-primary-control { min-height: 64px; font-size: 1.2rem !important; }
+.host-number .field { color: var(--ink); font-weight: 900; }
+.host-number-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: start; }
+.host-number-row input { min-width: 0; width: 100%; }
+.host-number-row .btn { min-height: 56px; margin: 0; white-space: nowrap; }
+
+/* Secondary escapes, then the anchored decision bar */
+.host-secondary { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.host-secondary .btn { background: rgba(255,255,255,.86); }
+.host-actions {
+  position: sticky; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 3;
+  background: rgba(255,255,255,.94); border-radius: 24px; padding: 12px 12px 8px;
+  box-shadow: 0 -2px 0 rgba(42,31,92,.06), 0 10px 30px rgba(42,31,92,.28);
+}
+.host-actions .btn { min-height: 64px; font-size: 1.25rem !important; }
+
+/* Private clue handoff */
+.host-handoff { background: #eee6ff; color: var(--ink); width: min(94vw, 520px); max-height: 92dvh; border: 0; }
+.host-handoff::backdrop { background: #28233e; }
+.host-handoff h2 { font-size: 20px; color: var(--ink-soft); }
+.host-clue { display: flex; flex-direction: column; gap: 6px; padding: 18px 16px; background: #fff; border-radius: 18px; text-align: center; animation: popIn .25s ease-out; }
+.host-clue b { font-size: clamp(2rem, 10vw, 2.8rem); line-height: 1.1; }
+.host-clue span { font-size: 1.15rem; color: var(--ink-soft); }
+.host-clue span.forbidden { color: var(--red-dark); }
+.host-handoff-progress { text-align: center; font-size: 1.05rem; color: var(--ink-soft); }
+.host-handoff .host-two .btn { min-height: 64px; }
+
+/* Forfeit */
+.host-forfeit { border-top: 6px solid var(--tier, var(--card-edge)); }
+.host-card-back { width: 62px; height: auto; flex: none; transform: rotate(-6deg); filter: drop-shadow(0 4px 4px rgba(42,31,92,.2)); }
+.host-guidance { font-size: .95rem; color: var(--ink-soft); background: var(--cream); border-radius: 12px; padding: 10px 12px; }
+.host-consent { background: var(--cream); border-radius: 14px; padding: 6px 12px; }
+.host-choices { display: flex; flex-direction: column; gap: 8px; }
+.host-choice {
+  appearance: none; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
+  background: var(--cream); border: 2px solid var(--card-edge); border-left: 6px solid var(--tier, var(--red));
+  border-radius: 14px; padding: 10px 12px; min-height: 56px; display: flex; flex-direction: column; gap: 2px;
+}
+.host-choice:active { transform: translateY(2px); }
+.host-choice small { font-weight: 700; }
+.host-forfeit-alt { margin-top: 4px; }
+
+.host-next { display: flex; align-items: center; gap: 10px; background: #fff3c4; border-radius: 16px; padding: 10px 12px; }
+.host-next b { display: block; font-size: 1.15rem; }
 .host-standings { margin: 0; padding-left: 1.75rem; }
 .host-standings li { margin-block: 10px; }
-.host-error { position: sticky; top: 6px; z-index: 2; }
-
-.host-bg[data-biome] { background-position: 27% 45%; background-size: cover; background-attachment: fixed; }
+.host-error { position: sticky; top: 6px; z-index: 4; }
