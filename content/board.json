@@ -1,0 +1,9 @@
+{
+  "tileCount": 24,
+  "tiles": [
+    "START",
+    "GREEN", "GREEN", "RED", "GREEN", "GREEN", "RED", "GREEN", "GREEN", "RED", "RED", "GREEN",
+    "GREEN", "RED", "GREEN", "GREEN", "RED", "GREEN", "GREEN", "RED", "GREEN", "GREEN", "RED",
+    "FINISH"
+  ]
+}
