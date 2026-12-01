@@ -1,9 +1,13 @@
 {
-  "tileCount": 24,
+  "finishIndex": 48,
+  "tileCount": 49,
   "tiles": [
     "START",
-    "GREEN", "GREEN", "RED", "GREEN", "GREEN", "RED", "GREEN", "GREEN", "RED", "RED", "GREEN",
-    "GREEN", "RED", "GREEN", "GREEN", "RED", "GREEN", "GREEN", "RED", "GREEN", "GREEN", "RED",
-    "FINISH"
+    "GREEN", "YELLOW", "GREEN", "GREEN", "RED", "GREEN", "YELLOW", "GREEN",
+    "YELLOW", "GREEN", "RED", "YELLOW", "GREEN", "RED", "GREEN", "YELLOW",
+    "GREEN", "RED", "YELLOW", "GREEN", "YELLOW", "RED", "YELLOW", "GREEN",
+    "YELLOW", "RED", "GREEN", "RED", "YELLOW", "GREEN", "RED", "YELLOW",
+    "RED", "YELLOW", "RED", "GREEN", "RED", "YELLOW", "RED", "YELLOW",
+    "RED", "YELLOW", "RED", "GREEN", "RED", "YELLOW", "RED", "FINISH"
   ]
 }

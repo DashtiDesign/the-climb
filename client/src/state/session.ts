@@ -1,42 +1,13 @@
-/** Session storage wrappers. Storage can throw in private modes, so everything is guarded. */
-function get<T>(key: string): T | null {
+export type Session = { roomCode: string; token: string };
+const key = (role: string) => "climb.v2." + role;
+export function readSession(role: string): Session | null {
+  try { return JSON.parse(sessionStorage.getItem(key(role)) || "null"); }
+  catch { return null; }
+}
+export function saveSession(role: string, session: Session | null) {
   try {
-    const v = sessionStorage.getItem(key);
-    return v ? (JSON.parse(v) as T) : null;
-  } catch {
-    return null;
-  }
+    if (session) sessionStorage.setItem(key(role), JSON.stringify(session));
+    else sessionStorage.removeItem(key(role));
+  } catch { /* Session still runs when browser storage is unavailable. */ }
 }
-function set(key: string, value: unknown) {
-  try {
-    if (value === null) sessionStorage.removeItem(key);
-    else sessionStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    /* ignore */
-  }
-}
-
-export interface PlayerSession {
-  roomCode: string;
-  playerId: string;
-  token: string;
-}
-export interface ScreenSession {
-  roomCode: string;
-  screenToken: string;
-}
-
-export const session = {
-  getPlayer: () => get<PlayerSession>("climb.player"),
-  setPlayer: (s: PlayerSession | null) => set("climb.player", s),
-  getScreen: () => get<ScreenSession>("climb.screen"),
-  setScreen: (s: ScreenSession | null) => set("climb.screen", s),
-};
-
-export function prefersReducedMotion(): boolean {
-  try {
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  } catch {
-    return false;
-  }
-}
+export const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;

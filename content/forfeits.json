@@ -1,29 +1,298 @@
 [
-  { "id": "green_handcuffs", "name": "The Handcuffs", "tier": "GREEN", "task": "Keep one hand behind your back until your next turn.", "status": "CONFIRMED", "estimatedSeconds": 0, "tags": ["ONGOING"], "instructionsForOthers": "Call it out if their hand comes back.", "enabledByDefault": true },
-  { "id": "green_narrator", "name": "The Narrator", "tier": "GREEN", "task": "Narrate the next player's turn like a dramatic nature documentary.", "status": "PROPOSED", "estimatedSeconds": 60, "tags": ["PERFORMANCE"], "enabledByDefault": true },
-  { "id": "green_statue", "name": "Statue Freeze", "tier": "GREEN", "task": "Hold a ridiculous pose while the next player rolls.", "status": "PROPOSED", "estimatedSeconds": 20, "tags": ["PERFORMANCE"], "enabledByDefault": true },
-  { "id": "green_compliment_tax", "name": "Compliment Tax", "tier": "GREEN", "task": "Give every other player one sincere compliment.", "status": "PROPOSED", "estimatedSeconds": 45, "tags": ["SOCIAL"], "enabledByDefault": true },
-  { "id": "green_wrong_hand", "name": "Wrong-Hand Doodle", "tier": "GREEN", "task": "Draw a cat with your non-dominant hand and show the group.", "status": "PROPOSED", "estimatedSeconds": 30, "tags": ["PERFORMANCE"], "enabledByDefault": true },
-  { "id": "green_invisible_mic", "name": "Invisible Microphone", "tier": "GREEN", "task": "Give a 20-second acceptance speech for an imaginary award.", "status": "PROPOSED", "estimatedSeconds": 20, "tags": ["PERFORMANCE"], "instructionsForOthers": "Choose the award category.", "enabledByDefault": true },
-  { "id": "green_dramatic_read", "name": "Dramatic Reading", "tier": "GREEN", "task": "Read this card out loud as if it is the final scene of a movie.", "status": "PROPOSED", "estimatedSeconds": 15, "tags": ["PERFORMANCE"], "enabledByDefault": true },
-  { "id": "green_mirror", "name": "Mirror Move", "tier": "GREEN", "task": "Copy the pose of the player to your left for 15 seconds.", "status": "PROPOSED", "estimatedSeconds": 15, "tags": ["PERFORMANCE"], "enabledByDefault": true },
-  { "id": "green_one_word", "name": "One-Word Answers", "tier": "GREEN", "task": "Answer using only one word until your next turn.", "status": "PROPOSED", "estimatedSeconds": 0, "tags": ["ONGOING", "SOCIAL"], "enabledByDefault": true },
-  { "id": "green_victory_lap", "name": "Tiny Victory Lap", "tier": "GREEN", "task": "Celebrate around your chair as if you already won.", "status": "PROPOSED", "estimatedSeconds": 15, "tags": ["PERFORMANCE"], "enabledByDefault": true },
-  { "id": "green_emoji_face", "name": "Emoji Face", "tier": "GREEN", "task": "Recreate the emoji shown on the TV with your face.", "status": "PROPOSED", "estimatedSeconds": 10, "tags": ["PERFORMANCE"], "enabledByDefault": true },
-  { "id": "green_no_names", "name": "No Names", "tier": "GREEN", "task": "Do not use another player's name until your next turn.", "status": "PROPOSED", "estimatedSeconds": 0, "tags": ["ONGOING", "SOCIAL"], "enabledByDefault": true },
-  { "id": "green_jingle", "name": "Product Jingle", "tier": "GREEN", "task": "Sing a five-second jingle about an object chosen by the group.", "status": "PROPOSED", "estimatedSeconds": 15, "tags": ["PERFORMANCE"], "instructionsForOthers": "Pick an object in the room.", "enabledByDefault": true },
-
-  { "id": "red_interrogation", "name": "The Interrogation", "tier": "RED", "task": "Answer three embarrassing questions chosen by your opponents. You may pass any or all questions.", "status": "CONFIRMED", "estimatedSeconds": 60, "tags": ["QUESTION", "SOCIAL"], "instructionsForOthers": "Agree on three questions. A pass is a pass, no follow-ups.", "enabledByDefault": true },
-  { "id": "red_wax_strip", "name": "The Wax Strip", "tier": "RED", "task": "Opponents remove a small patch of arm hair using a wax strip, only if you explicitly agree.", "status": "CONFIRMED", "estimatedSeconds": 60, "tags": ["PHYSICAL_CONTACT"], "instructionsForOthers": "Only proceed after they tap I agree. Small patch, forearm only.", "enabledByDefault": true },
-  { "id": "red_karaoke", "name": "Karaoke Ambush", "tier": "RED", "task": "Sing 20 seconds of a song chosen by the group. Humming is allowed.", "status": "PROPOSED", "estimatedSeconds": 30, "tags": ["PERFORMANCE"], "instructionsForOthers": "Pick the song.", "enabledByDefault": true },
-  { "id": "red_dance_trial", "name": "Dance Floor Trial", "tier": "RED", "task": "Perform a 20-second dance to a beat chosen by the group.", "status": "PROPOSED", "estimatedSeconds": 30, "tags": ["PERFORMANCE"], "instructionsForOthers": "Pick the beat.", "enabledByDefault": true },
-  { "id": "red_impression", "name": "Impression Tribunal", "tier": "RED", "task": "Do a kind impression of a player until the group guesses who.", "status": "PROPOSED", "estimatedSeconds": 45, "tags": ["PERFORMANCE", "SOCIAL"], "enabledByDefault": true },
-  { "id": "red_hot_seat", "name": "The Hot Seat", "tier": "RED", "task": "Let the group ask rapid harmless questions for 30 seconds. You may pass any question.", "status": "PROPOSED", "estimatedSeconds": 30, "tags": ["QUESTION"], "enabledByDefault": true },
-  { "id": "red_secret_talent", "name": "Secret Talent", "tier": "RED", "task": "Demonstrate your least impressive talent with full confidence.", "status": "PROPOSED", "estimatedSeconds": 30, "tags": ["PERFORMANCE"], "enabledByDefault": true },
-  { "id": "red_movie_scene", "name": "Movie Meltdown", "tier": "RED", "task": "Act out an overdramatic breakup with an inanimate object.", "status": "PROPOSED", "estimatedSeconds": 30, "tags": ["PERFORMANCE"], "instructionsForOthers": "Choose the object.", "enabledByDefault": true },
-  { "id": "red_photo_pose", "name": "Album Cover", "tier": "RED", "task": "Hold a group-selected album-cover pose for 15 seconds. No photo is required.", "status": "PROPOSED", "estimatedSeconds": 20, "tags": ["PERFORMANCE"], "enabledByDefault": true },
-  { "id": "red_self_roast", "name": "Self-Roast", "tier": "RED", "task": "Deliver one playful joke about yourself. The group cannot add insults.", "status": "PROPOSED", "estimatedSeconds": 20, "tags": ["PERFORMANCE"], "enabledByDefault": true },
-  { "id": "red_runway", "name": "Chaos Runway", "tier": "RED", "task": "Walk across the room like a high-fashion model using a harmless prop.", "status": "PROPOSED", "estimatedSeconds": 30, "tags": ["PERFORMANCE"], "instructionsForOthers": "Hand them a harmless prop.", "enabledByDefault": true },
-  { "id": "red_confession", "name": "Tiny Confession", "tier": "RED", "task": "Reveal a harmless unpopular opinion, such as a disliked food or movie.", "status": "PROPOSED", "estimatedSeconds": 20, "tags": ["SOCIAL"], "enabledByDefault": true },
-  { "id": "red_voice_actor", "name": "Voice Actor", "tier": "RED", "task": "Read the next forfeit card anyone draws in a dramatic villain voice.", "status": "PROPOSED", "estimatedSeconds": 0, "tags": ["PERFORMANCE"], "enabledByDefault": true }
+  {
+    "id": "green_mild_wing",
+    "name": "Mild Wing",
+    "tier": "GREEN",
+    "task": "Eat a mildly spicy wing.",
+    "supplies": [
+      "Chicken wings",
+      "Mild sauce"
+    ],
+    "guidance": "Use ordinary wings at an agreed heat. Check allergies first, avoid extreme extracts and ask before each serving.",
+    "ongoing": false,
+    "requiresConsent": true
+  },
+  {
+    "id": "green_face_art",
+    "name": "Face Art",
+    "tier": "GREEN",
+    "task": "Opponents draw something on your face using washable face paint.",
+    "supplies": [
+      "Washable face paint"
+    ],
+    "guidance": "Ask before touching or painting. Use washable face paint.",
+    "ongoing": false,
+    "requiresConsent": true
+  },
+  {
+    "id": "green_wall_sit",
+    "name": "Wall Sit",
+    "tier": "GREEN",
+    "task": "Hold a wall sit for 30 seconds.",
+    "supplies": [],
+    "guidance": "Ask whether this is comfortable to do. Stop at any time or choose a substitute.",
+    "ongoing": false,
+    "requiresConsent": true
+  },
+  {
+    "id": "green_exposed",
+    "name": "Exposed",
+    "tier": "GREEN",
+    "task": "Show an embarrassing old photo of yourself that you choose.",
+    "supplies": [],
+    "guidance": "The participant chooses what to show and can pass. Keep the photo on their own device.",
+    "ongoing": false,
+    "requiresConsent": true
+  },
+  {
+    "id": "green_baby_photo",
+    "name": "Baby Photo",
+    "tier": "GREEN",
+    "task": "Recreate your childhood photo.",
+    "supplies": [],
+    "guidance": "The participant chooses the pose. Ask before photographing or sharing it.",
+    "ongoing": false,
+    "requiresConsent": true
+  },
+  {
+    "id": "green_hat",
+    "name": "The Hat",
+    "tier": "GREEN",
+    "task": "Wear a ridiculous household item as a hat until your next turn.",
+    "supplies": [
+      "Household clothes or accessories"
+    ],
+    "guidance": "Choose a comfortable, removable item that leaves vision and balance clear.",
+    "ongoing": true,
+    "requiresConsent": true
+  },
+  {
+    "id": "green_t_rex",
+    "name": "T-Rex",
+    "tier": "GREEN",
+    "task": "Keep your elbows tucked against your body until your next turn.",
+    "supplies": [],
+    "guidance": "Release the pose or remove the item whenever hands or balance are needed. A new hand restriction replaces the previous one.",
+    "ongoing": true,
+    "requiresConsent": true
+  },
+  {
+    "id": "green_moustache",
+    "name": "The Moustache",
+    "tier": "GREEN",
+    "task": "Opponents draw a ridiculous moustache on your face using washable face paint.",
+    "supplies": [
+      "Washable face paint"
+    ],
+    "guidance": "Ask before touching or painting. Use washable face paint.",
+    "ongoing": false,
+    "requiresConsent": true
+  },
+  {
+    "id": "green_handcuffs",
+    "name": "The Handcuffs",
+    "tier": "GREEN",
+    "task": "Keep one hand behind your back until your next turn. No actual restraint.",
+    "supplies": [],
+    "guidance": "Release the pose or remove the item whenever hands or balance are needed. A new hand restriction replaces the previous one.",
+    "ongoing": true,
+    "requiresConsent": true
+  },
+  {
+    "id": "yellow_medium_wing",
+    "name": "Medium Wing",
+    "tier": "YELLOW",
+    "task": "Eat a medium-hot wing.",
+    "supplies": [
+      "Chicken wings",
+      "Medium sauce"
+    ],
+    "guidance": "Use ordinary wings at an agreed heat. Check allergies first, avoid extreme extracts and ask before each serving.",
+    "ongoing": false,
+    "requiresConsent": true
+  },
+  {
+    "id": "yellow_makeover",
+    "name": "Makeover",
+    "tier": "YELLOW",
+    "task": "Opponents do your makeup.",
+    "supplies": [
+      "Makeup"
+    ],
+    "guidance": "Agree on the look and products before anyone touches the participant.",
+    "ongoing": false,
+    "requiresConsent": true
+  },
+  {
+    "id": "yellow_barbershop",
+    "name": "The Barbershop",
+    "tier": "YELLOW",
+    "task": "Opponents give you a ridiculous temporary hairstyle.",
+    "supplies": [
+      "Temporary hair products or hair ties"
+    ],
+    "guidance": "Agree on the look and products before anyone touches the participant.",
+    "ongoing": false,
+    "requiresConsent": true
+  },
+  {
+    "id": "yellow_push_ups",
+    "name": "Push-ups",
+    "tier": "YELLOW",
+    "task": "Complete 15 push-ups.",
+    "supplies": [],
+    "guidance": "Ask whether this is comfortable to do. Stop at any time or choose a substitute.",
+    "ongoing": false,
+    "requiresConsent": true
+  },
+  {
+    "id": "yellow_group_photo",
+    "name": "Group Photo",
+    "tier": "YELLOW",
+    "task": "An approved ridiculous photo of you becomes the main WhatsApp group picture.",
+    "supplies": [],
+    "guidance": "Obtain everyone's approval before taking or sharing a photo. If the group agrees, change the main WhatsApp group picture manually.",
+    "ongoing": false,
+    "requiresConsent": true
+  },
+  {
+    "id": "yellow_human_billboard",
+    "name": "Human Billboard",
+    "tier": "YELLOW",
+    "task": "Opponents write a funny message on paper that you wear until your next turn.",
+    "supplies": [
+      "Paper",
+      "Markers",
+      "Tape"
+    ],
+    "guidance": "Agree on the message. Attach the paper to clothing and remove it whenever needed.",
+    "ongoing": true,
+    "requiresConsent": true
+  },
+  {
+    "id": "yellow_sock_puppet",
+    "name": "Sock Puppet",
+    "tier": "YELLOW",
+    "task": "Wear socks on your hands until your next turn.",
+    "supplies": [
+      "Clean socks"
+    ],
+    "guidance": "Release the pose or remove the item whenever hands or balance are needed. A new hand restriction replaces the previous one.",
+    "ongoing": true,
+    "requiresConsent": true
+  },
+  {
+    "id": "yellow_fashion_disaster",
+    "name": "Fashion Disaster",
+    "tier": "YELLOW",
+    "task": "Opponents create a ridiculous outfit for you using available clothes and accessories.",
+    "supplies": [
+      "Household clothes or accessories"
+    ],
+    "guidance": "Agree on the outfit before trying anything on.",
+    "ongoing": false,
+    "requiresConsent": true
+  },
+  {
+    "id": "red_hot_wing",
+    "name": "Hot Wing",
+    "tier": "RED",
+    "task": "Eat a hot wing from the agreed selection.",
+    "supplies": [
+      "Chicken wings",
+      "Hot sauce"
+    ],
+    "guidance": "Use ordinary wings at an agreed heat. Check allergies first, avoid extreme extracts and ask before each serving.",
+    "ongoing": false,
+    "requiresConsent": true
+  },
+  {
+    "id": "red_double_trouble",
+    "name": "Double Trouble",
+    "tier": "RED",
+    "task": "Two members of your team each eat a hot wing.",
+    "supplies": [
+      "Chicken wings",
+      "Hot sauce"
+    ],
+    "guidance": "Nominate two different people and ask each of them before serving. Use ordinary wings at an agreed heat. Check allergies first, avoid extreme extracts and ask before each serving.",
+    "ongoing": false,
+    "requiresConsent": true
+  },
+  {
+    "id": "red_wax_strip",
+    "name": "The Wax Strip",
+    "tier": "RED",
+    "task": "Opponents remove a small patch of arm hair using a wax strip, only if the player explicitly agrees.",
+    "supplies": [
+      "Skin-safe wax strips"
+    ],
+    "guidance": "Ask the participant for explicit agreement first. Use skin-safe wax according to its instructions.",
+    "ongoing": false,
+    "requiresConsent": true
+  },
+  {
+    "id": "red_deluxe_makeover",
+    "name": "Deluxe Makeover",
+    "tier": "RED",
+    "task": "Opponents control your makeup, hairstyle and accessories.",
+    "supplies": [
+      "Makeup",
+      "Temporary hair products or hair ties",
+      "Household clothes or accessories"
+    ],
+    "guidance": "Agree on the look and products before anyone touches the participant.",
+    "ongoing": false,
+    "requiresConsent": true
+  },
+  {
+    "id": "red_plank",
+    "name": "The Plank",
+    "tier": "RED",
+    "task": "Hold a plank for 30 seconds.",
+    "supplies": [],
+    "guidance": "Ask whether this is comfortable to do. Stop at any time or choose a substitute.",
+    "ongoing": false,
+    "requiresConsent": true
+  },
+  {
+    "id": "red_wall_of_shame",
+    "name": "The Wall of Shame",
+    "tier": "RED",
+    "task": "Opponents stage an embarrassing team photo, with approval.",
+    "supplies": [],
+    "guidance": "Obtain everyone's approval before taking or sharing a photo.",
+    "ongoing": false,
+    "requiresConsent": true
+  },
+  {
+    "id": "red_double_punishment",
+    "name": "Double Punishment",
+    "tier": "RED",
+    "task": "Draw and complete two Green cards.",
+    "supplies": [],
+    "guidance": "Draw each Green card in turn. Each participant can substitute or waive their task.",
+    "ongoing": false,
+    "requiresConsent": false
+  },
+  {
+    "id": "red_peoples_choice",
+    "name": "People's Choice",
+    "tier": "RED",
+    "task": "Opponents choose an available forfeit from the Red deck.",
+    "supplies": [],
+    "guidance": "Read the available choices to the opponents. Confirm their verbal selection.",
+    "ongoing": false,
+    "requiresConsent": false
+  },
+  {
+    "id": "red_interrogation",
+    "name": "The Interrogation",
+    "tier": "RED",
+    "task": "Answer three embarrassing questions chosen by opponents, with the option to pass on any or all of them.",
+    "supplies": [],
+    "guidance": "Ask permission before starting. Passing on any question completes that part of the card.",
+    "ongoing": false,
+    "requiresConsent": true
+  }
 ]

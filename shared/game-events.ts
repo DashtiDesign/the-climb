@@ -1,33 +1,15 @@
-import type { Tier } from "./renderer-contract";
+import type { ChallengeAction, ChallengePrivate, ChallengeView } from "./challenge";
+import type { ForfeitAction, ForfeitReminder, ForfeitView } from "./forfeit-content";
+import type { Tier, WorldBoard } from "./renderer-contract";
 
-export const BUILD_VERSION = "1.0.0";
-export const BOARD_LENGTH = 24;
-export const FINISH_TILE = 23;
-export const MIN_PLAYERS_DEFAULT = 3;
-export const MAX_PLAYERS = 8;
-export const RECONNECT_GRACE_MS = 30_000;
-/** Pawn movement pacing, shared by server timers and the renderer adapter. */
+export const BUILD_VERSION = "2.0.0";
+export const STEP_DELTA: Record<Tier, number> = { GREEN: 1, YELLOW: 2, RED: 3 };
 export const MOVE_MS_PER_STEP = 380;
 export const MOVE_MS_PER_STEP_REDUCED = 120;
-
-export type Phase =
-  | "LOBBY"
-  | "STARTING"
-  | "TURN_INTRO"
-  | "WAITING_FOR_ROLL"
-  | "ROLLING"
-  | "MOVING"
-  | "MINIGAME_BRIEF"
-  | "MINIGAME_ACTIVE"
-  | "MINIGAME_RESULT"
-  | "FORFEIT_DRAW"
-  | "FORFEIT_DECISION"
-  | "FORFEIT_ACTIVE"
-  | "TURN_END"
-  | "GAME_OVER";
-
-export type MiniGameOutcome = "SUCCESS" | "FAILURE" | "VOID";
-
+export type Phase = "LOBBY" | "WAITING_FOR_ROLL" | "ROLL_ACCEPTED" | "DICE_MOVEMENT"
+  | "CHALLENGE_BRIEF" | "CHALLENGE_ACTIVE" | "CHALLENGE_RESULT" | "SCORE_MOVEMENT"
+  | "FORFEIT_DRAW" | "FORFEIT_ACTIVE" | "TURN_END" | "GAME_OVER";
+export type Outcome = "SUCCESS" | "FAILURE" | "VOID";
 export const PAWN_COLORS = [
   { id: "lime", name: "Lime", animal: "Frog", hex: "#7CFF4F" },
   { id: "flame", name: "Flame", animal: "Dragon", hex: "#FF4D4D" },
@@ -40,124 +22,73 @@ export const PAWN_COLORS = [
 ] as const;
 export type PawnColorId = (typeof PAWN_COLORS)[number]["id"];
 
-export interface PlayerState {
+export interface Team {
   id: string;
   name: string;
   color: PawnColorId;
+  memberCount?: number;
   tileIndex: number;
-  connected: boolean;
-  ready: boolean;
-  finished: boolean;
 }
-
-export interface MajorityRoundView {
-  round: number; // 0-based
-  totalRounds: number;
-  question: string;
-  a: string;
-  b: string;
-  deadline: number; // epoch ms
-  votesIn: number;
-  votersExpected: number;
-  activeGuessed: boolean;
-  reveal: null | { majority: "a" | "b"; aVotes: number; bVotes: number; guess: "a" | "b" | null; matched: boolean };
-  matches: number;
-  needed: number;
+export interface Settings { reducedMotion: boolean; highContrast: boolean; muted: boolean }
+export interface TimerView {
+  status: "IDLE" | "RUNNING" | "PAUSED" | "EXPIRED";
+  durationMs: number;
+  remainingMs: number;
+  endsAt: number | null;
 }
-
-export interface OngoingForfeit {
-  playerId: string;
-  forfeitId: string;
-  name: string;
+export interface Movement {
+  id: string;
+  teamId: string;
+  from: number;
+  to: number;
+  kind: "DICE" | "SCORE" | "ADJUST";
+  durationMs: number;
 }
-
 export interface RoomSnapshot {
-  schemaVersion: 1;
+  schemaVersion: 2;
   buildVersion: string;
-  revision: number;
   roomCode: string;
+  revision: number;
   phase: Phase;
   paused: boolean;
-  pauseRequestedBy: string | null;
   serverNow: number;
-  settings: {
-    contentMode: "GREEN_ONLY" | "MIXED";
-    boardLength: 24;
-    reducedMotion: boolean;
-    highContrast: boolean;
-    muted: boolean;
-  };
-  board: Array<"START" | Tier | "FINISH">;
-  players: PlayerState[];
+  settings: Settings;
+  board: WorldBoard;
+  teams: Team[];
   turnOrder: string[];
+  activeTeamId: string | null;
   turnNumber: number;
-  activePlayerId: string | null;
+  round: number;
   diceResult: number | null;
-  lastMove: { turnNumber: number; playerId: string; from: number; to: number } | null;
+  diceOrigin: number | null;
+  landingIndex: number | null;
   landingTier: Tier | null;
-  activeMiniGame: { id: string; difficulty: Tier; attempt: number; startedAt: number | null } | null;
-  miniGameProgress: string | null;
-  majority: MajorityRoundView | null;
-  miniGameResult: MiniGameOutcome | null;
-  activeForfeitId: string | null;
-  forfeitDeclined: string[]; // consent cards declined this turn
-  ongoingForfeits: OngoingForfeit[];
+  lastMove: Movement | null;
+  challenge: ChallengeView | null;
+  timer: TimerView;
+  outcome: Outcome | null;
+  forfeit: ForfeitView | null;
+  reminders: ForfeitReminder[];
   winnerId: string | null;
-  pendingWinnerId: string | null;
-  continueForFun: boolean;
-  minPlayers: number;
   phaseEndsAt: number | null;
-  notice: string | null;
-  /** The player whose phone has host controls. First joiner by default. */
-  hostPlayerId: string | null;
-  /** Status reported by the big-screen page (TV browser). */
-  screen: { connected: boolean; renderer: "unknown" | "loading" | "3d" | "2d"; detail: string };
 }
-
-export interface IntentBase {
-  roomCode: string;
-  playerId?: string;
-  intentId: string;
-  revision?: number;
+export interface HostSnapshot extends RoomSnapshot {
+  privateChallenge: ChallengePrivate | null;
+  disabledCardIds: string[];
+  canUndo: boolean;
 }
-
-/** Events the client may emit. Payloads are validated on the server. */
-export interface ClientIntents {
-  "screen:create": Record<string, never>;
-  "screen:reclaim": { roomCode: string; screenToken: string };
-  "screen:status": { renderer: "loading" | "3d" | "2d"; detail: string };
-  "room:join": { roomCode: string; name: string; color: PawnColorId };
-  "room:rejoin": { roomCode: string; playerId: string; token: string };
-  "room:watch": { roomCode: string };
-  "room:colors": { roomCode: string };
-  "player:ready": IntentBase & { ready: boolean };
-  "player:request-pause": IntentBase;
-  "host:settings": IntentBase & { contentMode?: "GREEN_ONLY" | "MIXED"; reducedMotion?: boolean; highContrast?: boolean; muted?: boolean };
-  "game:start": IntentBase;
-  "turn:roll": IntentBase;
-  "minigame:start": IntentBase;
-  "minigame:input": IntentBase & { progress?: string; vote?: "a" | "b" };
-  "minigame:result": IntentBase & { outcome: MiniGameOutcome; detail?: string };
-  "forfeit:accept": IntentBase & { accept: boolean };
-  "host:complete-forfeit": IntentBase;
-  "host:skip-content": IntentBase;
-  "host:retry-minigame": IntentBase;
-  "host:skip-turn": IntentBase;
-  "host:roll-for-player": IntentBase;
-  "host:pause": IntentBase;
-  "host:resume": IntentBase;
-  "host:kick": IntentBase & { targetId: string };
-  "host:transfer": IntentBase & { targetId: string };
-  "host:play-again": IntentBase;
-  "host:continue-for-fun": IntentBase;
-  "host:debug": IntentBase & { action: "FORCE_SUCCESS" | "FORCE_FAILURE" | "JUMP_NEAR_FINISH" | "FORCE_TIER_RED" | "FORCE_TIER_GREEN" };
-  "host:end-game": IntentBase;
-}
-
-export type AckResponse<T = unknown> = { ok: true; data?: T } | { ok: false; error: string };
-
-export interface RoomEventPayload {
-  type: string;
-  at: number;
-  data?: Record<string, unknown>;
-}
+export type HostCommand =
+  | { type: "team-upsert"; teamId?: string; name: string; color?: PawnColorId; memberCount?: number }
+  | { type: "team-remove"; teamId: string }
+  | { type: "team-reorder"; teamIds: string[] }
+  | { type: "settings"; reducedMotion?: boolean; highContrast?: boolean; muted?: boolean }
+  | { type: "configure-deck"; disabledCardIds: string[] }
+  | { type: "start" | "challenge-start" | "challenge-replace" | "challenge-skip" | "next-team" | "pause" | "resume" | "undo" | "end" | "restart" }
+  | { type: "submit-roll"; value: number }
+  | { type: "timer-control"; action: "START" | "PAUSE" | "RESET" }
+  | { type: "challenge-action"; control: ChallengeAction }
+  | { type: "challenge-resolve"; outcome: "SUCCESS" | "FAILURE" }
+  | { type: "forfeit-action"; control: ForfeitAction }
+  | { type: "adjust-position"; teamId: string; tileIndex: number };
+export interface IntentMeta { revision: number; intentId: string }
+export type AckResponse<T = unknown> = { ok: true; data?: T; duplicate?: boolean } | { ok: false; error: string };

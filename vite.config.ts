@@ -15,6 +15,8 @@ export default defineConfig({
   server: {
     host: true,
     port: 5173,
+    // The dev server also serves shared DTOs outside client/. Keep room saves and answer packs private.
+    fs: { deny: ["**/.git/**", "**/.env*", "**/*.{crt,pem}", "**/.climb-state/**", "**/server/**", "**/tests/**", "**/scripts/**"] },
     proxy: {
       "/socket.io": { target: "http://localhost:3000", ws: true },
       "/api": "http://localhost:3000",

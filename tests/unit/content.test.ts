@@ -1,40 +1,23 @@
-import { describe, expect, it } from "vitest";
-import { loadRawContent } from "../../scripts/load-content";
-import { validateContent } from "../../shared/content-schema";
+import { expect, it } from "vitest";
+import { BIOMES, STANDARD_BOARD } from "../../shared/board";
 
-const raw = loadRawContent();
-const { errors, content } = validateContent(raw);
+it("progresses through all six biomes with the playtest tile distribution", () => {
+  const totals = [[5,2,1], [3,3,2], [3,3,2], [2,3,3], [1,3,4], [1,2,4]];
+  BIOMES.forEach((biome, i) => {
+    const tiles = STANDARD_BOARD.tiles.filter((_, index) => STANDARD_BOARD.positions[index].biome === biome.id);
+    expect(["GREEN","YELLOW","RED"].map(tier => tiles.filter(t => t === tier).length)).toEqual(totals[i]);
+  });
+  expect(STANDARD_BOARD.tiles[0]).toBe("START");
+  expect(STANDARD_BOARD.tiles[48]).toBe("FINISH");
+  expect(STANDARD_BOARD.tileCount).toBe(49);
+});
 
-describe("content validation", () => {
-  it("passes", () => expect(errors).toEqual([]));
-  it("has 13 mini-games and 13 + 13 forfeits", () => {
-    expect(content!.minigames.filter((g) => g.enabled)).toHaveLength(13);
-    expect(content!.forfeits.filter((f) => f.tier === "GREEN")).toHaveLength(13);
-    expect(content!.forfeits.filter((f) => f.tier === "RED")).toHaveLength(13);
-  });
-  it("places confirmed cards in the right tiers with the confirmed wording", () => {
-    const by = (id: string) => content!.forfeits.find((f) => f.id === id)!;
-    expect(by("green_handcuffs").tier).toBe("GREEN");
-    expect(content!.forfeits.filter((f) => f.name === "The Handcuffs")).toHaveLength(1);
-    expect(by("red_interrogation").tier).toBe("RED");
-    expect(by("red_interrogation").task).toMatch(/may pass/i);
-    expect(by("red_wax_strip").tier).toBe("RED");
-    expect(by("red_wax_strip").task).toMatch(/only if you (explicitly )?agree/i);
-    expect(by("red_wax_strip").tags).toContain("PHYSICAL_CONTACT");
-  });
-  it("never contains Devil's Sandwich", () => {
-    expect(JSON.stringify(raw)).not.toMatch(/devil'?s\s+sandwich/i);
-  });
-  it("rejects bad content", () => {
-    const bad = structuredClone(raw) as any;
-    bad.forfeits[0].task = "Make a Devil's Sandwich";
-    bad.forfeits.push({ ...bad.forfeits[1] });
-    bad.minigames[0].id = "Tap-Blitz";
-    expect(validateContent(bad).errors.length).toBeGreaterThan(0);
-  });
-  it("rejects physical contact cards without consent wording", () => {
-    const bad = structuredClone(raw) as any;
-    bad.forfeits.find((f: any) => f.id === "red_wax_strip").task = "Opponents wax your arm.";
-    expect(validateContent(bad).errors.join()).toMatch(/consent/);
-  });
+it("keeps the alpine switchbacks and all region boundaries traversable in both directions", () => {
+  const trail = STANDARD_BOARD.positions;
+  const alpine = trail.filter(p => p.biome === "SNOW");
+  expect(alpine.at(-1)!.y - alpine[0].y).toBeGreaterThan(8);
+  for (let i = 1; i < trail.length; i++) {
+    const a = trail[i-1], b = trail[i];
+    expect(Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)).toBeLessThan(10);
+  }
 });

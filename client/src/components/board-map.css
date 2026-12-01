@@ -1,0 +1,25 @@
+.climb-map { background: linear-gradient(#a0cfde, #b4d397); }
+.climb-map[data-region="DESERT"] { background: linear-gradient(#e29a6b, #eed2a0); }
+.climb-map[data-region="JUNGLE"] { background: linear-gradient(#84bba8, #527c53); }
+.climb-map[data-region="SNOW"] { background: linear-gradient(#a5c9e5, #e3edf2); }
+.climb-map[data-region="VOLCANO"] { background: linear-gradient(#88617a, #b48670); }
+.climb-map[data-region="SKY_KINGDOM"] { background: linear-gradient(#a4b4e6, #f0dbdb); }
+.climb-map-region { position: absolute; inset: 0; }
+.climb-map-chart { width: 100%; height: 100%; }
+.climb-map-tile { fill: #132e32; font-family: "Nunito", sans-serif; font-weight: 900; }
+.climb-map-pawn { width: 100%; height: 100%; object-fit: contain; }
+.board-fallback-tag { padding: 2px 7px; background: #fff8e6df; border-radius: .5em; }
+@media (prefers-reduced-motion: no-preference) {
+  .map-mascot.meadows { animation: meadow-skip 2s ease-in-out infinite; }
+  .map-mascot.desert { animation: desert-look 3.6s ease-in-out infinite; }
+  .map-mascot.jungle { animation: jungle-duck 2.8s ease-in-out infinite; }
+  .map-mascot.snow { animation: snow-brace 2.5s ease-in-out infinite; }
+  .map-mascot.volcano { animation: hot-rock 1.1s ease-in-out infinite; }
+  .map-mascot.sky_kingdom { animation: sky-float 2.6s ease-in-out infinite; }
+}
+@keyframes meadow-skip { 45% { transform: translateY(-3px) rotate(-3deg); } }
+@keyframes desert-look { 45%,60% { transform: rotate(6deg); } }
+@keyframes jungle-duck { 45% { transform: translateY(2px) scale(1.03,.93) rotate(-4deg); } }
+@keyframes snow-brace { 0%,100% { transform: rotate(5deg); } 45%,53% { transform: rotate(2deg) translateX(-1px); } 49%,57% { transform: rotate(7deg); } }
+@keyframes hot-rock { 25% { transform: translateY(-5px) rotate(-6deg); } 75% { transform: translateY(-4px) rotate(6deg); } }
+@keyframes sky-float { 50% { transform: translateY(-7px) rotate(-4deg); } }

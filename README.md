@@ -1,105 +1,61 @@
 # The Climb
 
-Local multiplayer party game. All web: the TV opens a web page, every player uses their phone's browser. Nothing to install on the TV or phones.
+The Climb is a local party game for teams around a shared screen. One host enters physical die rolls on a phone, runs verbal challenges and operates the forfeit decks. Each team has one pawn. The first pawn to reach the summit wins.
 
-- **Big screen:** `http://<laptop-ip>/tv` in the TV's browser (display only)
-- **Players:** scan the QR code on the TV (`/join/CODE`)
-- **Host:** the first phone to join. Host controls live on that phone (TV remotes can't drive a web page well)
-- **Practice:** `/practice` runs any mini-game standalone on a phone
+## Game night
 
-## Game night runbook
+Install Node.js 22 and npm. From the checkout, run the following commands.
 
-1. Laptop and TV on the **same Wi-Fi** as the phones. Laptop on power, sleep disabled.
-2. On the laptop:
-   ```bash
-   npm install
-   ```
-   ```bash
-   PORT=80 npm run game-night
-   ```
-   Port 80 means the TV only needs the IP, no `:3000`. macOS allows this without sudo. If it complains, drop `PORT=80` and use `:3000`.
-3. The terminal prints `TV: open http://192.168.x.x/tv`. Type that into the TV browser once and **bookmark it**.
-4. TV shows a room code and QR. Press OK on **Turn on sound**.
-5. Host scans first (becomes 👑 host). Everyone else scans, picks a name and colour, taps **Ready**.
-6. Host: **Host controls** tab, check Preflight, pick **Green only** or **Mixed**, tap **Start**.
-7. Join one test phone before guests arrive.
+```sh
+npm ci
+npm run game-night
+```
 
-### If something goes wrong
+1. Open the printed **TV display** address on the big screen, or open `http://localhost:3000/tv` on a laptop connected to the TV. Keep the server running.
+2. Put the host phone on the same Wi-Fi and scan the TV’s one-time pairing QR. The host can also select **Open host on this laptop** and keep that tab on a private display.
+3. Add at least two teams, choose their mascots and arrange the turn order. Each team can have any number of people. Optional headcounts help select suitable challenges. Review the card list, disable any unavailable tasks and start the race.
+4. Roll a physical six-sided die. The host taps its number. On the colored landing tile, the host starts the challenge and judges the team’s verbal or physical response. Private clues appear on the controller.
+5. A pass moves the team forward. A failure moves it backward, then opens the forfeit stack matching the **original die landing**. Green is one space, Yellow two and Red three. The host draws, completes, substitutes or waives the card, then advances to the next team. Skip leaves the pawn on its die landing. Replacing a challenge keeps its color.
+6. Reaching or passing tile 48 by die or bonus wins immediately. Positions clamp to start and finish. Playtest defaults are 49 positions including start and finish, six biomes and host-adjudicated outcomes.
 
-| Problem | Fix |
-| --- | --- |
-| Phone refreshed or dropped | Reopen the same link. Same pawn, same turn. Mid-mini-game it restarts |
-| TV refreshed | Reload `/tv` in the same tab. It reclaims the room |
-| Stuck mini-game | Host: **Restart mini-game** or **Skip mini-game** (skip never draws a forfeit) |
-| Someone doesn't want a card | Host: **Skip this card**. Wax Strip always offers **No thanks** on the player's phone |
-| Player's phone dead | Host: **Roll for X** or **Skip X's turn** |
-| Host's phone dead | Host passes automatically to the next connected player after 30s |
-| TV browser can't run it / Wi-Fi blocks phones | Open `/tv` on the laptop and AirPlay or HDMI it. Pass and Play: open `/join/CODE` in one laptop browser tab per player |
-| TV board looks wrong | Add `?2d` to the TV URL to force the 2D board |
-| Need a quick end-to-end check | Host → Show debug tools → **Everyone to tile 18**, then Force success |
-| Bug report | Host → debug tools → **Download debug log** |
+Bring a physical die, paper and pens. Check enabled card supplies on the controller before starting. Wings, personal questions, contact and photos are opt-in. The group handles any agreed group photo itself. The host may waive a task without additional movement.
 
-Server restart loses the room (in-memory by design). Create a new one from `/tv`.
+## Pairing and recovery
 
-## Development
+The room code identifies the session. The pairing link gives the first host control and clears from the TV after use. Keep the host tab available. Refresh either display to resume with its own browser-tab credential. If Wi-Fi isolation prevents pairing, use the laptop host link before pairing, or connect both devices on a network that permits local connections. Allow inbound connections to TCP port 3000 on the server laptop.
 
-```bash
+`PUBLIC_URL` sets the address encoded in the host QR when the laptop has several network interfaces or runs behind a proxy. Set it to a phone-reachable origin, including the port. The local-host link always uses the current browser origin. `HOST` defaults to `0.0.0.0`; `PORT` defaults to `3000`.
+
+The server saves rooms under `.climb-state/` using atomic local file replacement. Set `CLIMB_STATE_DIR` to choose a different private directory on persistent storage. Keep this directory private. Restarting with the same directory restores the game, undo checkpoints, current prompts, deck history and role credentials. Unused sessions expire after eight hours. Closing or clearing the only host tab can lose its controller credential. A fresh TV session in a new browser context starts a new room.
+
+The host can pause, resume, undo the previous committed game action, correct a position, replace a broken challenge or waive a card. A timer reaching zero leaves the host in charge of the result. A missing TV animation acknowledgement cannot delay the game. The TV falls back to a 2D board if WebGL fails. Open `/tv?2d` to choose the map, `/tv?quality=low` for less demanding 3D, or `/world-check` to explore the six regions without opening a room. Select a biome and use **Walk the trail** to see its mascot animation. The live game follows the active team into that region, including on backward movement. The TV sound toggle enables its environmental audio. Reduced motion holds a steady pose and suppresses weather movement.
+
+## Migration audit
+
+| Area | Original implementation | Corrected implementation |
+| --- | --- | --- |
+| Controllers | Each player joined by phone, chose a pawn and marked ready | One paired host manages teams and turn order |
+| Turn | Server rolled the die and arcade scores resolved turns | Host enters 1–6 and adjudicates an approved social game |
+| Movement | 24 positions and two colors | 49 positions across six biomes with three tiers and signed score movement |
+| Content | Touch arcade and phone voting | 13 social formats with tier-specific settings, private clues and local packs |
+| Forfeits | Two decks of 13 | 9 Green, 8 Yellow and 9 Red, with consent, choice, waiver and ongoing effects |
+| Privacy and recovery | Shared content endpoint and in-memory rooms | Explicit TV and host projections, single-use pairing, disk saves and action checkpoints |
+| Presentation | Island art, toy pawns, sound, die and card animation | Existing visual components adapted to the host-led game and versioned renderer contract |
+
+The server owns scoring, turn order, content and card selection. The host owns physical roll entry and adjudication. The renderer consumes the public board fixture, stable team IDs and movement commands. Private challenge packs and future draws stay on the server. The optional longer board is outside this build.
+
+## Development and checks
+
+```sh
+npm ci
 npm run dev
-```
-Vite on `:5173` (open `/tv` and `/join` there), server on `:3000`.
-
-```bash
+npm run validate:content
 npm test
-```
-Rules, content validation, renderer adapter (Vitest).
-
-```bash
+npm run build
+npx playwright install chromium
 npm run test:e2e
 ```
-Playwright: 3 phones + TV, success turn, Red failure with forfeit, refresh restore, winner screen.
 
-`MIN_PLAYERS=1 npm run dev` lets you start with fewer phones while testing.
+Development runs Vite on port 5173 with Socket.IO and HTTP API traffic proxied to the Node server on port 3000. Open the Vite address with `/tv`. For an installed Chromium, set `CHROMIUM_PATH` and skip the browser installation. Build before the browser tests, which start the production server and create separate temporary room saves. On game night use the production build so the laptop serves only the built client and its local assets.
 
-## Layout and ownership
-
-```
-shared/renderer-contract.ts   Frozen contract v1.0.0 (both owners)
-shared/game-events.ts         Room snapshot + intents
-shared/content-schema.ts      Zod schemas + content validation rules
-content/*.json                13 mini-games, 26 forfeits, board, Majority Mind prompts
-server/room.ts                Authoritative state machine (dice, selection, decks, timers)
-server/index.ts               Express + Socket.IO, LAN serving
-client/src/screen             Big screen page (display only)
-client/src/phone              Phone page, host controls, practice page
-client/src/minigames          13 mini-games + runner (countdown, timer, crash guard)
-client/src/components         2D board fallback, WorldStage (renderer host), cards
-client/src/state/world-adapter.ts  Snapshot → WorldViewModel + WorldCommands
-client/src/world              GPT Astra only (currently a stub returning null → 2D board)
-```
-
-## For GPT Astra: renderer handoff
-
-- Replace `client/src/world/index.ts`. Export `createChaosRenderer(): ChaosRenderer | null`.
-- Import only `shared/renderer-contract.ts` and three/R3F. Assets go in `public/assets/world/` (`assetBaseUrl` is `/assets/world/`).
-- **The big screen is a smart-TV browser.** Expect an older Chromium and a weak GPU. Default `quality` is `MEDIUM`; the TV URL can pass `?quality=low`. Keep the primitive fallback cheap and test with `?quality=low`.
-- Mount has a 10s timeout. Throwing, rejecting, returning null, or a non-recoverable `WORLD_ERROR` switches to the 2D board. The room never stops.
-- Command IDs are stable (`die-<turn>`, `move-<turn>`, `focus-<turn>`, `effect-<turn>-<attempt>`, `win-<id>-<turn>`). The adapter never re-sends an ID.
-- On `MOVING`, `MOVE_PAWN` is dispatched **before** the snapshot whose `tileIndex` equals `to`. Treat an in-flight move's target as consistent with that snapshot rather than snapping mid-animation.
-- The first snapshot after mount is applied without replaying animations.
-- Timings are server-driven: rolling 1.9s, moving 0.5s + 380ms per step (120ms reduced motion). `COMMAND_COMPLETE` is logged but never awaited.
-- `INTENT_ROLL` is ignored: the TV is display only and players roll on their phones.
-- Adapter tests with a mock renderer: `tests/unit/world-adapter.test.ts`.
-
-## Decisions and deviations from the PRD
-
-- **TV is display-only; host is a phone.** PRD assumed a host laptop with mouse. The TV browser has only a remote, so the room auto-creates on `/tv` and host powers go to the first phone (transferable, auto-handoff after 30s offline).
-- **Consent is enforced in software.** Any card tagged `PHYSICAL_CONTACT` (Wax Strip) shows *I agree* / *No thanks* on the player's phone. Declining draws a non-contact card from the same deck, with no penalty. Host skipping a card before the player accepts is logged as a skip, never as consent. Validation fails the build if a contact card lacks "only if you agree" wording.
-- **Crown tile challenge:** the player reaching tile 23 still plays one last challenge (Red in Mixed, Green in Green-only), then wins regardless of the result.
-- **Players not Ready at start** sit that game out.
-- **Pausing during a mini-game** restarts it after resume (a running phone timer can't be frozen fairly). A phone refresh mid-game also restarts it.
-- **Small copy edits to Proposed cards:** Dramatic Reading reads "this card", Emoji Face references the emoji shown on the TV, Hot Seat allows passing, Voice Actor clarified to "the next forfeit card anyone draws". Confirmed cards are verbatim.
-- **Perfect Stop (Red)** hides the clock after 3s. Showing tenths for 7 seconds made the 0.25s tolerance trivial.
-- **Runbook default:** PRD 5.1 says Mixed is default, 22.7 says start Green-only. The lobby defaults to Mixed per 5.1; the host picks on their phone. Recommend Green only for the first game.
-- Audio is synthesised (WebAudio), no asset files. Font is Nunito, bundled, no runtime downloads.
-- **Visual direction changed** from the PRD's "midnight chaos carnival" to a sunny toy world (plush characters, floating islands, candy colours) per the art references. All art is original and generated with GPT Image 2.6 in Figma Weave; see `public/assets/ASSET_NOTES.md`. Pawn colours now come with a character (lime Frog, flame Dragon, and so on). Tile tier is shown by emblem shape as well as colour.
-- **2D board** is laid out along a winding path over the island backdrop (`TILE_POS` in `client/src/components/Board2D.tsx`). If Astra's 3D world needs matching tile positions, use those coordinates (percent of screen).
+The unit suite covers the rules engine, tier content, deck behavior, hidden-answer projections and renderer adapter. Browser and transport tests exercise the normal host and TV routes, role credentials and recovery. Physical Wi-Fi, TV viewing distance and supplies still require a check in the actual venue.

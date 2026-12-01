@@ -1,7 +1,7 @@
 # Asset notes
 
-All art is original, generated on 1 December 2026 with **GPT Image 2.6** in Figma Weave
-(84 Weave credits), then cropped, resized and converted to WebP. Total shipped: about 1.1 MB.
+The original island backdrop, pawn portraits and interface artwork were generated on 1 December 2026 with **GPT Image 2.6** in Figma Weave
+(84 Weave credits), then cropped, resized and converted to WebP.
 
 Visual direction: sunny toy world. Soft plush characters, floating grassy islands, candy colours,
 chunky rounded 3D forms. Inspired by the *feel* of modern party games; every prompt specified
@@ -16,7 +16,7 @@ chunky rounded 3D forms. Inspired by the *feel* of modern party games; every pro
 | `pawns/<colour>.webp` | 8 plush climbers: lime Frog, flame Dragon, gold Chick, sky Penguin, violet Cat, bubblegum Axolotl, tangerine Tiger, mint Bunny | 360px tall |
 | `board/green.webp`, `red.webp` | Board tiles with circle (Green) and triangle (Red) emblems, so tier is never colour-only | 300px wide |
 | `board/start.webp`, `finish.webp` | Start pad with pennant, golden crown podium | 300px wide |
-| `minigames/<id>.webp` | 13 mini-game icons, one per `content/minigames.json` id | 256px |
+| `minigames/<id>.webp` | Archived artwork from the previous arcade formats | 256px |
 | `ui/logo.webp` | "The Climb" wordmark | 900px wide |
 | `ui/hero.webp` | Join and home hero: all 8 climbers racing up a hill to the crown (generated with the 8 pawns as reference images) | 1200x675 |
 | `ui/die.webp`, `ui/trophy.webp` | Toy die, crown on cushion | 256 / 420px |
@@ -28,8 +28,10 @@ chunky rounded 3D forms. Inspired by the *feel* of modern party games; every pro
 - Icons: "Game icon: <object>. Stylized 3D toy render, soft clay and candy materials, saturated colours, warm light, bold readable silhouette at small sizes. Centred, isolated on a transparent background, no shadow, no text, no logos."
 - Tiles: chunky rounded square slab, high three-quarter isometric angle, coloured clay top with an embossed white emblem, cream sandstone edge, transparent background.
 
-## Fallbacks
+## Challenge photographs and fallbacks
 
-Every image is loaded through `Art` (`client/src/components/common.tsx`), which swaps in a CSS
-fallback (colour disc with initial, coloured block, plain text) if a file fails to load.
-The 3D world (`/assets/world/*`) remains owned by GPT Astra.
+Zoomed In uses offline crops from the scikit-image 0.23.2 sample collection. Each stage has its own WebP file. The server-side challenge pack records the photographer and rights for each subject.
+
+The interface preserves text or simple visual fallbacks when artwork fails. A missing challenge photograph can be replaced by the host. The Three.js scene uses original geometry in `client/src/world/` and falls back to the same board in 2D.
+
+The seven images in `biomes/` are local renders of the playable scenery. The map renderer uses the corresponding orthographic camera to place live team markers and colored tiles. Rebuild these images and camera projections with `npm run bake:maps` after changing the world. This requires Chromium through Playwright or `CHROMIUM_PATH`.

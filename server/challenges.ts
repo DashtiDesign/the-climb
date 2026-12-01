@@ -1,0 +1,343 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import type { ChallengeAction, ChallengeControl, ChallengeId, ChallengePrivate, ChallengeView } from "../shared/challenge";
+import type { Tier } from "../shared/renderer-contract";
+import { auctionCategories, battleCategories, chainPhrases, chainWords, charades, comparisons, connections, estimates, photos, quickfire, spectra, taboo, trivia } from "./challenge-packs";
+import { Rng } from "./rng";
+
+interface Level { goal: string; target: number; seconds: number | null }
+interface Format {
+  name: string; rules: string; levels: Record<Tier, Level>; packs: number;
+  needsPartner?: boolean; needsOpponent?: boolean;
+}
+function levels(targets: number[], seconds: (number | null)[], goal: (target: number, i: number) => string): Record<Tier, Level> {
+  const tiers: Tier[] = ["GREEN", "YELLOW", "RED"];
+  return Object.fromEntries(tiers.map((t,i) => [t,{ target:targets[i], seconds:seconds[i], goal:goal(targets[i],i) }])) as Record<Tier, Level>;
+}
+const untimed = [null,null,null];
+export const challengeFormats: Record<ChallengeId, Format> = {
+  same_brain: { name:"Same Brain", rules:"Two teammates say a word together on three. Link your last two words and try again until you match.", needsPartner:true, packs:1,
+    levels:levels([7,5,3],untimed,n => `Match within ${n} attempts`) },
+  wavelength: { name:"Wavelength", rules:"One clue-giver sees a secret point and gives an example. Their teammates agree on a number from 0 to 100.", needsPartner:true, packs:spectra.length,
+    levels:levels([25,15,8],untimed,n => `Guess within ${n} points of the target`) },
+  quickfire: { name:"Quickfire", rules:"Name distinct things in the category aloud before the countdown ends.", packs:quickfire.length,
+    levels:levels([3,3,5],[10,5,5],n => `Give ${n} valid answers`) },
+  word_chain: { name:"Word Chain", rules:"Complete the chain. Each adjacent pair forms a familiar phrase or compound word.", packs:chainPhrases.length,
+    levels:levels([3,5,7],[45,45,45],n => `Find all ${n} connections`) },
+  charades: { name:"Charades", rules:"One teammate silently acts out each private prompt. The others guess aloud.", needsPartner:true, packs:charades.length,
+    levels:levels([3,5,5],[60,45,30],n => `Guess ${n} words`) },
+  taboo: { name:"Taboo", rules:"Describe each secret target without saying it, its forbidden words or their obvious variants.", needsPartner:true, packs:taboo.length,
+    levels:levels([3,3,4],[60,45,45],(n,i) => `Guess ${n} targets · ${[2,3,5][i]} forbidden words per card`) },
+  trivia: { name:"Trivia", rules:"Answer each question aloud. The host can accept equivalent answers and reveal the solution.", packs:trivia.length,
+    levels:levels([2,2,3],untimed,(_,i) => i === 2 ? "Get 3 consecutive answers right" : "Answer 2 of 3 correctly") },
+  zoomed_in: { name:"Zoomed In", rules:"Identify the subject of the cropped photograph. Say your guess before the host shows the answer.", packs:photos.length,
+    levels:levels([3,2,1],untimed,n => n === 1 ? "Identify it from the first crop" : `Identify it within ${n} crops`) },
+  the_connection: { name:"The Connection", rules:"Find what links the four clues in each set. Explain the connection aloud.", packs:connections.length,
+    levels:levels([1,2,2],[30,45,45],n => n === 1 ? "Solve one set" : "Solve both sets") },
+  closest_wins: { name:"Closest Wins", rules:"All teams write an estimate on paper. Reveal together. The smallest absolute error wins; break a tie for first with a fresh question.", packs:estimates.length, needsOpponent:true,
+    levels:levels([1,1,1],untimed,() => "The active team must be closest") },
+  the_auction: { name:"The Auction", rules:"Two teams bid how many examples they can name. The high bidder must deliver. The active team wins by meeting its bid or seeing its rival fall short.", packs:auctionCategories.length, needsOpponent:true,
+    levels:levels([0,0,0],[30,30,20],() => "Win the auction challenge") },
+  category_battle: { name:"Category Battle", rules:"Two teams alternate distinct examples. Hesitating, repeating or giving an invalid answer loses. After 90 seconds the host can break a tie or void.", packs:battleCategories.length, needsOpponent:true,
+    levels:levels([5,4,3],[5,4,3],n => `Outlast the opponent · ${n}s per answer`) },
+  higher_lower: { name:"Higher or Lower", rules:"Compare two real-world facts measured on the same basis. Say higher or lower. A wrong guess ends the streak.", packs:comparisons.length,
+    levels:levels([3,5,7],untimed,n => `Get ${n} consecutive comparisons right`) },
+};
+
+const ids = Object.keys(challengeFormats) as ChallengeId[];
+export const challengePackCount = ids.reduce((sum,id) => sum + challengeFormats[id].packs,0);
+export interface ChallengeHistory {
+  recent: ChallengeId[];
+  used: Partial<Record<ChallengeId,number[]>>;
+}
+export function newChallengeHistory(): ChallengeHistory { return { recent:[], used:{} }; }
+
+export interface ChallengeSession {
+  id: ChallengeId; tier: Tier; pack: number;
+  index: number; priorQuestions: number; score: number; revealed: boolean; scored: boolean; done: boolean;
+  target: number | null; guess: number | null; bid: number;
+  side: "Active team" | "Opponent"; delivering: boolean; call: "higher" | "lower" | null;
+}
+function photoAvailable(index: number) {
+  return photos[index].files.every(file => existsSync(fileURLToPath(new URL(`../public/assets/crops/${file}.webp`, import.meta.url))));
+}
+function availablePacks(id: ChallengeId) {
+  return Array.from({length:challengeFormats[id].packs}, (_,i) => i).filter(i => id !== "zoomed_in" || photoAvailable(i));
+}
+function choosePack(id: ChallengeId, history: ChallengeHistory, rng: Rng) {
+  const available = availablePacks(id);
+  if (!available.length) throw Error("This challenge has no available packs.");
+  let used = history.used[id] ?? [];
+  let choices = available.filter(i => !used.includes(i));
+  if (!choices.length) {
+    choices = available.filter(i => i !== used.at(-1));
+    if (!choices.length) choices = available;
+    used = [];
+  }
+  const pack = rng.pick(choices);
+  history.used[id] = [...used, pack];
+  return pack;
+}
+export function drawChallenge(tier: Tier, group: { teamCount:number; memberCount?:number }, history: ChallengeHistory, rng: Rng): ChallengeSession {
+  const available = ids.filter(id => {
+    const f = challengeFormats[id];
+    return (!f.needsPartner || group.memberCount !== 1) && (!f.needsOpponent || group.teamCount >= 2) && availablePacks(id).length > 0;
+  });
+  let pool = available.filter(id => !history.recent.includes(id));
+  if (!pool.length) {
+    const oldest = available.reduce((a,b) => history.recent.lastIndexOf(a) < history.recent.lastIndexOf(b) ? a : b);
+    pool = [oldest];
+  }
+  const id = rng.pick(pool);
+  history.recent = [...history.recent,id].slice(-6);
+  return createChallenge(id,tier,choosePack(id,history,rng),rng);
+}
+export function createChallenge(id: ChallengeId, tier: Tier, pack: number, rng: Rng): ChallengeSession {
+  return { id,tier,pack,index:0,priorQuestions:0,score:0,revealed:false,scored:false,done:false, target:id === "wavelength" ? rng.int(0,100) : null,
+    guess:null,bid:0,side:"Active team",delivering:false,call:null };
+}
+const difficultyIndex = (tier:Tier) => ({ GREEN:0, YELLOW:1, RED:2 })[tier];
+const num = (n: number) => n.toLocaleString("en-US",{maximumFractionDigits:6});
+const linkWords = (s: ChallengeSession) => chainWords(chainPhrases[s.pack]).slice(0,challengeFormats.word_chain.levels[s.tier].target + 1);
+const correct = {action:"correct",label:"Correct"};
+const wrong = {action:"incorrect",label:"Incorrect"};
+const next = {action:"next",label:"Next"};
+const reveal = {action:"reveal",label:"Reveal answer"};
+const answerControls = (s: ChallengeSession, more: boolean): ChallengeControl[] => [
+  ...(!s.revealed ? [reveal] : []),
+  ...(!s.scored ? [correct,wrong] : []),
+  ...(more && s.scored && !s.done ? [next] : []),
+];
+function controlsFor(s: ChallengeSession): ChallengeControl[] {
+  const {id,pack,tier,index} = s;
+  if (id === "trivia" || id === "the_connection") {
+    const rounds = id === "trivia" ? trivia[pack][tier] : connections[pack][tier];
+    return answerControls(s,index < rounds.length - 1 || (id === "trivia" && tier === "RED"));
+  }
+  if (id === "closest_wins") return s.revealed ? [{action:"tiebreak",label:"Fresh tie-breaker"}] : [reveal];
+  if (s.done) return [];
+  switch (id) {
+    case "same_brain": return [{action:"match",label:"Match"}, {action:"next",label:index+1 === challengeFormats[id].levels[tier].target ? "Last attempt missed" : "Next attempt"}];
+    case "wavelength": return [{action:"guess",label:"Enter team guess",input:"number",min:0,max:100}, ...(s.guess !== null ? [{action:"reveal",label:"Reveal target"}] : [])];
+    case "quickfire": return [{action:"correct",label:"Count valid answer"}];
+    case "word_chain": return [{action:"next",label:"Reveal next word"}];
+    case "charades": return [correct,{action:"skip",label:"Skip word"}];
+    case "taboo": return [correct,{action:"skip",label:"Forbidden / skip"}];
+    case "zoomed_in": return [...(index + 1 < challengeFormats[id].levels[tier].target ? [{action:"next",label:"Widen crop"}] : []), reveal];
+    case "the_auction": return s.delivering ? [{action:"correct",label:"Count valid answer"}] : [
+      ...(["active-bid","opponent-bid"] as const).map((action) => ({action,label:action === "active-bid" ? "Active team's bid" : "Opponent's bid",input:"number" as const,min:s.bid+1})),
+      ...(s.bid ? [{action:"deliver",label:"Start high bidder's timer"}] : []),
+    ];
+    case "category_battle": return [{action:"next",label:"Valid answer · switch team"}];
+    case "higher_lower": return s.call === null ? [{action:"higher",label:"Higher"},{action:"lower",label:"Lower"}] : [{action:"next",label:"Next comparison"}];
+  }
+}
+function describe(s: ChallengeSession): { view: ChallengeView; clue:string|null; notes:string|null } {
+  const { id, pack, tier, index, score } = s;
+  const f = challengeFormats[id];
+  const { goal, target, seconds } = f.levels[tier];
+  const view: ChallengeView = {id,name:f.name,rules:f.rules,goal,prompt:"",items:[],progress:"",reveal:null,image:null,durationSeconds:seconds,scale:null};
+  let clue: string | null = null;
+  let notes: string | null = null;
+  switch (id) {
+    case "same_brain":
+      view.prompt = index === 0 ? "Say any word together on three." : "Find a word that connects your last two answers.";
+      view.progress = `Attempt ${index+1} of ${target}`;
+      if (s.done) view.reveal = score ? "It's a match!" : "All attempts used.";
+      break;
+    case "wavelength": {
+      const [left,right] = spectra[pack];
+      view.prompt = "Where does the clue belong on this scale?";
+      view.scale = {left,right,guess:s.guess,target:s.revealed ? s.target : null};
+      clue = `${s.target} on the scale from ${left} (0) to ${right} (100)`;
+      notes = "Show only the clue-giver the target. Enter the team's final number before revealing.";
+      if (s.guess !== null) view.progress = `Team guess: ${s.guess}`;
+      if (s.revealed) view.reveal = `Target ${s.target} · distance ${Math.abs(s.target! - s.guess!)} · tolerance ±${target}`;
+      break;
+    }
+    case "quickfire":
+      view.prompt = quickfire[pack]; view.progress = `${score} / ${target} valid answers`; break;
+    case "word_chain": {
+      const words = linkWords(s);
+      view.prompt = "Which words complete the chain?";
+      view.items = words.map((w,i) => i <= index ? w : w.charAt(0)+"…");
+      view.progress = `${index} / ${target} connections revealed`;
+      clue = words.join(" → "); break;
+    }
+    case "charades":
+    case "taboo": {
+      view.prompt = id === "charades" ? "Watch your teammate. Name what they're acting out." : "Listen to the clues. Guess the hidden word.";
+      view.progress = `${score} / ${target} guessed`;
+      if (s.done) view.progress += score >= target ? " · target reached" : " · pack exhausted";
+      else if (id === "charades") clue = charades[pack][index];
+      else {
+        const [word,...banned] = taboo[pack][index];
+        clue = `${word}\nForbidden: ${banned.slice(0,[2,3,5][difficultyIndex(tier)]).join(", ")}`;
+      }
+      break;
+    }
+    case "trivia":
+    case "the_connection": {
+      if (id === "trivia") {
+        const card = trivia[pack][tier][index];
+        view.prompt = card.question;
+        view.items = card.options ?? [];
+        clue = card.answer; notes = card.alternatives ? `Also accept: ${card.alternatives}` : "Accept equivalent verbal answers.";
+        view.progress = `Question ${s.priorQuestions+index+1} · ${score} / ${target}${tier === "RED" ? " consecutive" : " correct"}`;
+      } else {
+        const set = connections[pack][tier][index];
+        view.prompt = "What connects these four clues?";
+        view.items = set.words; clue = set.answer; notes = "Allow a well-explained alternative connecting all four.";
+        view.progress = `Set ${index+1} of ${target} · ${score} solved`;
+      }
+      if (s.revealed) view.reveal = clue;
+      break;
+    }
+    case "zoomed_in": {
+      const photo = photos[pack];
+      view.prompt = "What is in the photograph?";
+      view.image = {src:`/assets/crops/${photo.files[s.revealed ? 3 : index]}.webp`,scale:1,focusX:50,focusY:50};
+      view.progress = `Crop ${index+1} of ${target}`; clue = photo.answer;
+      if (s.revealed) view.reveal = clue;
+      break;
+    }
+    case "closest_wins": {
+      const item = estimates[pack][tier];
+      view.prompt = item.question; view.progress = "Write one number per team, then show your guesses together.";
+      clue = `${num(item.answer)} ${item.unit}`; notes = item.basis;
+      if (s.revealed) view.reveal = clue;
+      break;
+    }
+    case "the_auction":
+      view.prompt = auctionCategories[pack][tier];
+      view.durationSeconds = s.delivering ? seconds : 20;
+      view.progress = s.delivering ? `${s.side} delivering · ${score} / ${s.bid} named` : s.bid ? `High bid: ${s.bid} · ${s.side}` : "Bidding is open";
+      notes = "Record each higher bid. Start delivery when the other side calls it.";
+      break;
+    case "category_battle":
+      view.prompt = battleCategories[pack][tier]; view.progress = `${s.side} to answer · ${index} valid answers`;
+      notes = "Switch sides to restart the per-answer clock. Judge a repeat, hesitation or invalid answer manually.";
+      break;
+    case "higher_lower": {
+      const round = comparisons[pack];
+      const [a,b] = round.items.slice(index,index+2);
+      view.prompt = `Is ${b[0]} higher or lower?`;
+      view.items = [round.basis, `${a[0]} · ${num(a[1])} ${round.unit}`, `${b[0]} · ${s.call === null ? "?" : num(b[1]) + " " + round.unit}`];
+      view.progress = `${score} / ${target} consecutive`;
+      clue = `${b[0]}: ${num(b[1])} ${round.unit}`; notes = round.source;
+      if (s.call) view.reveal = `Team called ${s.call} · ${(b[1]>a[1]) === (s.call === "higher") ? "Correct" : "Incorrect"}`;
+      break;
+    }
+  }
+  return {view,clue,notes};
+}
+export function challengePublic(s: ChallengeSession): ChallengeView { return describe(s).view; }
+export function challengePrivate(s: ChallengeSession): ChallengePrivate {
+  const {clue,notes} = describe(s);
+  return {clue,notes,controls:controlsFor(s)};
+}
+
+export function applyChallengeAction(s: ChallengeSession, payload: ChallengeAction, history?: ChallengeHistory, rng?: Rng) {
+  const control = controlsFor(s).find(c => c.action === payload.action);
+  if (!control) throw Error("That control is unavailable for this challenge.");
+  const value = payload.value;
+  if (control.input === "number" && (typeof value !== "number" || !Number.isSafeInteger(value) || value < (control.min ?? 0) || value > (control.max ?? Number.MAX_SAFE_INTEGER))) throw Error("Enter a valid whole number.");
+  const {id,pack,tier} = s;
+  const {target} = challengeFormats[id].levels[tier];
+  let resetTimer = false;
+  switch (control.action) {
+    case "match": s.done = true; s.score = 1; break;
+    case "guess": s.guess = value!; break;
+    case "reveal":
+      s.revealed = true;
+      if (id === "wavelength" || id === "zoomed_in") s.done = true;
+      break;
+    case "tiebreak":
+      if (!history || !rng) throw Error("A new question needs the room's draw history.");
+      s.pack = choosePack("closest_wins",history,rng); s.revealed = false; break;
+    case "higher":
+    case "lower": {
+      const [a,b] = comparisons[pack].items.slice(s.index,s.index+2);
+      s.call = control.action;
+      if ((b[1] > a[1]) === (s.call === "higher")) s.score++;
+      else { s.score = 0; s.done = true; }
+      if (s.score === target) s.done = true;
+      break;
+    }
+    case "active-bid":
+    case "opponent-bid":
+      s.bid = value!; s.side = control.action === "active-bid" ? "Active team" : "Opponent"; break;
+    case "deliver": s.delivering = true; resetTimer = true; break;
+    case "next":
+      if (id === "same_brain" && s.index+1 === target) { s.done = true; break; }
+      if (id === "trivia" && tier === "RED" && s.index === trivia[pack][tier].length-1) {
+        if (!history || !rng) throw Error("A new question needs the room's draw history.");
+        s.pack = choosePack(id,history,rng);
+        s.priorQuestions += s.index+1;
+        s.index = 0;
+      } else s.index++;
+      s.scored = false; s.revealed = false; s.call = null;
+      if (id === "word_chain") s.done = s.index === target;
+      if (id === "category_battle") { s.side = s.side === "Active team" ? "Opponent" : "Active team"; resetTimer = true; }
+      break;
+    case "correct":
+    case "incorrect":
+    case "skip":
+      if (control.action === "correct") s.score++;
+      else if (id === "trivia" && tier === "RED") s.score = 0;
+      if (id === "charades" || id === "taboo") {
+        s.index++;
+        s.done = s.score >= target;
+        if (!s.done && s.index === (id === "charades" ? charades[pack] : taboo[pack]).length) {
+          if (!history || !rng) throw Error("A new word needs the room's draw history.");
+          s.pack = choosePack(id,history,rng);
+          s.index = 0;
+        }
+      } else if (id === "trivia" || id === "the_connection") {
+        s.scored = true;
+        s.done = id === "trivia" && tier === "RED" ? s.score >= target :
+          s.index === (id === "trivia" ? trivia[pack][tier] : connections[pack][tier]).length - 1;
+      } else s.done = s.score >= (id === "the_auction" ? s.bid : target);
+      break;
+  }
+  return {resetTimer};
+}
+
+export function validateChallenges(): string[] {
+  const errors: string[] = [];
+  const check = (ok: unknown, message: string) => { if (!ok) errors.push(message); };
+  check(ids.length === 13, "Expected all thirteen approved formats.");
+  check(challengePackCount >= 60, "Expected at least sixty complete packs.");
+  const tiers: Tier[] = ["GREEN","YELLOW","RED"];
+  for (const id of ids) {
+    const f = challengeFormats[id];
+    check(f.name && f.rules && f.packs >= (id === "same_brain" ? 1 : 5), "Incomplete format: "+id);
+    for (const tier of tiers) {
+      const v = f.levels[tier];
+      check(v.goal && Number.isInteger(v.target) && v.target >= 0 && (v.seconds === null || v.seconds > 0), "Invalid difficulty: "+id+" / "+tier);
+      for (let i=0; i<f.packs; i++) {
+        try {
+          const session = createChallenge(id,tier,i,new Rng(1));
+          const view = challengePublic(session);
+          check(view.prompt && challengePrivate(session).controls.length > 0, `Unplayable ${id} pack ${i}, ${tier}`);
+        } catch (error) { errors.push(`Unplayable ${id} pack ${i}: ${error}`); }
+      }
+    }
+  }
+  for (const phrases of chainPhrases) {
+    try { check(chainWords(phrases).length >= 8, "Word chains need seven reviewed adjacent pairs."); }
+    catch (error) { errors.push(String(error)); }
+  }
+  for (const pack of charades) check(pack.length >= 5 && new Set(pack).size === pack.length && pack.every(Boolean), "Incomplete charades pack.");
+  for (const pack of taboo) check(pack.length >= 4 && pack.every(card => card.length === 6 && new Set(card).size === 6 && card.every(Boolean)), "Each Taboo card needs five distinct forbidden words.");
+  for (const tier of tiers) {
+    for (const pack of trivia) check(pack[tier].length >= 3 && pack[tier].every(q => q.question && q.answer && (tier === "GREEN" ? q.options?.includes(q.answer) && new Set(q.options).size >= 3 : !q.options)), "Invalid trivia question or options.");
+    for (const pack of connections) check(pack[tier].length >= challengeFormats.the_connection.levels[tier].target && pack[tier].every(set => set.answer && set.words.length === 4 && new Set(set.words).size === 4), "Incomplete Connection set.");
+    for (const pack of estimates) check(pack[tier].question && Number.isFinite(pack[tier].answer) && pack[tier].unit && pack[tier].basis, "An estimate needs a numeric answer, unit and basis.");
+  }
+  for (const [i,p] of photos.entries()) check(p.answer && p.credit && p.files.length === 4 && new Set(p.files).size === 4 && p.files.every(file => /^[a-f0-9]{20}$/.test(file)) && photoAvailable(i), "Zoomed In needs three local crops and a separate full photograph.");
+  for (const pack of comparisons) check(pack.basis && pack.unit && pack.source && pack.items.length >= 8 &&
+    new Set(pack.items.map(([,v]) => v)).size === pack.items.length && pack.items.every(([item,value]) => item && Number.isFinite(value)),
+    "Higher or Lower needs eight or more distinct values measured on a common, sourced basis.");
+  return errors;
+}

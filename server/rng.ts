@@ -4,6 +4,9 @@ export class Rng {
   constructor(public readonly seed: number) {
     this.s = seed >>> 0;
   }
+  get cursor(): number {
+    return this.s;
+  }
   next(): number {
     this.s = (this.s + 0x6d2b79f5) >>> 0;
     let t = this.s;
