@@ -158,7 +158,7 @@ export class Room {
   hostSnapshot(): HostSnapshot {
     return {
       ...this.snapshot(true),
-      privateChallenge: this.state.challenge ? structuredClone(challengePrivate(this.state.challenge)) : null,
+      privateChallenge: this.state.challenge ? structuredClone(challengePrivate(this.state.challenge, this.state.timer.status === "EXPIRED")) : null,
       disabledCardIds: [...this.state.disabledCardIds], canUndo: this.checkpoints.length > 0,
     };
   }

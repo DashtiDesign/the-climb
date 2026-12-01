@@ -57,6 +57,7 @@ export interface ChallengeSession {
   index: number; priorQuestions: number; score: number; revealed: boolean; scored: boolean; done: boolean;
   target: number | null; guess: number | null; bid: number;
   side: "Active team" | "Opponent"; delivering: boolean; call: "higher" | "lower" | null;
+  previous?: string | null;
 }
 function photoAvailable(index: number) {
   return photos[index].files.every(file => existsSync(fileURLToPath(new URL(`../public/assets/crops/${file}.webp`, import.meta.url))));
@@ -101,31 +102,24 @@ export function drawChallenge(tier: Tier, group: { teamCount:number; memberCount
 }
 export function createChallenge(id: ChallengeId, tier: Tier, pack: number, rng: Rng): ChallengeSession {
   return { id,tier,pack,index:0,priorQuestions:0,score:0,revealed:false,scored:false,done:false, target:id === "wavelength" ? rng.int(0,100) : null,
-    guess:null,bid:0,side:"Active team",delivering:false,call:null };
+    guess:null,bid:0,side:"Active team",delivering:false,call:null,previous:null };
 }
 const difficultyIndex = (tier:Tier) => ({ GREEN:0, YELLOW:1, RED:2 })[tier];
 const num = (n: number) => n.toLocaleString("en-US",{maximumFractionDigits:6});
 const linkWords = (s: ChallengeSession) => chainWords(chainPhrases[s.pack]).slice(0,challengeFormats.word_chain.levels[s.tier].target + 1);
 const correct = {action:"correct",label:"Correct"};
-const wrong = {action:"incorrect",label:"Incorrect"};
-const next = {action:"next",label:"Next"};
-const reveal = {action:"reveal",label:"Reveal answer"};
-const answerControls = (s: ChallengeSession, more: boolean): ChallengeControl[] => [
-  ...(!s.revealed ? [reveal] : []),
-  ...(!s.scored ? [correct,wrong] : []),
-  ...(more && s.scored && !s.done ? [next] : []),
-];
+const wrong = {action:"incorrect",label:"Wrong"};
+const reveal = {action:"reveal",label:"Show answer on TV"};
+// One tap per question: Correct or Wrong scores it and moves straight on.
+const answerControls = (s: ChallengeSession): ChallengeControl[] => s.done ? [] : [correct, wrong, ...(!s.revealed ? [reveal] : [])];
 function controlsFor(s: ChallengeSession): ChallengeControl[] {
   const {id,pack,tier,index} = s;
-  if (id === "trivia" || id === "the_connection") {
-    const rounds = id === "trivia" ? trivia[pack][tier] : connections[pack][tier];
-    return answerControls(s,index < rounds.length - 1);
-  }
+  if (id === "trivia" || id === "the_connection") return answerControls(s);
   if (id === "closest_wins") return s.revealed ? [{action:"tiebreak",label:"Fresh tie-breaker"}] : [reveal];
   if (s.done) return [];
   switch (id) {
     case "same_brain": return [{action:"match",label:"Match"}, {action:"next",label:index+1 === challengeFormats[id].levels[tier].target ? "Last attempt missed" : "Next attempt"}];
-    case "wavelength": return [{action:"guess",label:"Enter team guess",input:"number",min:0,max:100}, ...(s.guess !== null ? [{action:"reveal",label:"Reveal target"}] : [])];
+    case "wavelength": return [{action:"guess",label:"Team's number (locks in and reveals)",input:"number",min:0,max:100}];
     case "quickfire": return [{action:"correct",label:"Count valid answer"}];
     case "word_chain": return [{action:"next",label:"Reveal next word"}];
     case "charades": return [correct,{action:"skip",label:"Skip word"}];
@@ -143,7 +137,7 @@ function describe(s: ChallengeSession): { view: ChallengeView; clue:string|null;
   const { id, pack, tier, index, score } = s;
   const f = challengeFormats[id];
   const { goal, target, seconds } = f.levels[tier];
-  const view: ChallengeView = {id,name:f.name,rules:f.rules,goal,prompt:"",items:[],progress:"",reveal:null,image:null,durationSeconds:seconds,scale:null};
+  const view: ChallengeView = {id,name:f.name,rules:f.rules,goal,prompt:"",items:[],progress:"",reveal:null,image:null,durationSeconds:seconds,scale:null,previous:null};
   let clue: string | null = null;
   let notes: string | null = null;
   switch (id) {
@@ -157,7 +151,7 @@ function describe(s: ChallengeSession): { view: ChallengeView; clue:string|null;
       view.prompt = "Where does the clue belong on this scale?";
       view.scale = {left,right,guess:s.guess,target:s.revealed ? s.target : null};
       clue = `${s.target} on the scale from ${left} (0) to ${right} (100)`;
-      notes = "Show only the clue-giver the target. Enter the team's final number before revealing.";
+      notes = "Show only the clue-giver the target. Entering the team's number reveals the target on the TV.";
       if (s.guess !== null) view.progress = `Team guess: ${s.guess}`;
       if (s.revealed) view.reveal = `Target ${s.target} · distance ${Math.abs(s.target! - s.guess!)} · tolerance ±${target}`;
       break;
@@ -189,7 +183,7 @@ function describe(s: ChallengeSession): { view: ChallengeView; clue:string|null;
         const card = trivia[pack][tier][index];
         view.prompt = card.question;
         view.items = card.options ?? [];
-        clue = card.answer; notes = card.alternatives ? `Also accept: ${card.alternatives}` : "Accept equivalent verbal answers.";
+        clue = card.answer; notes = card.alternatives ? `Also accept: ${card.alternatives}` : null;
         view.progress = `Question ${s.priorQuestions+index+1} · ${score} / ${target}${tier === "RED" ? " in a row" : " correct"}`;
         if (s.done) view.progress += score >= target ? (tier === "RED" ? " · streak complete" : " · target reached")
           : (tier === "RED" ? " · streak broken" : " · too many misses");
@@ -200,6 +194,7 @@ function describe(s: ChallengeSession): { view: ChallengeView; clue:string|null;
         view.progress = `Set ${index+1} of ${target} · ${score} solved`;
       }
       if (s.revealed) view.reveal = clue;
+      view.previous = s.previous ?? null;
       break;
     }
     case "zoomed_in": {
@@ -234,16 +229,36 @@ function describe(s: ChallengeSession): { view: ChallengeView; clue:string|null;
       view.items = [round.basis, `${a[0]} · ${num(a[1])} ${round.unit}`, `${b[0]} · ${s.call === null ? "?" : num(b[1]) + " " + round.unit}`];
       view.progress = `${score} / ${target} consecutive`;
       clue = `${b[0]}: ${num(b[1])} ${round.unit}`; notes = round.source;
-      if (s.call) view.reveal = `Team called ${s.call} · ${(b[1]>a[1]) === (s.call === "higher") ? "Correct" : "Incorrect"}`;
+      if (s.call) view.reveal = `Team called ${s.call} · ${(b[1]>a[1]) === (s.call === "higher") ? "Correct" : "Wrong"}`;
+      view.previous = s.previous ?? null;
       break;
     }
   }
   return {view,clue,notes};
 }
 export function challengePublic(s: ChallengeSession): ChallengeView { return describe(s).view; }
-export function challengePrivate(s: ChallengeSession): ChallengePrivate {
+export function challengePrivate(s: ChallengeSession, timerExpired = false): ChallengePrivate {
   const {clue,notes} = describe(s);
-  return {clue,notes,controls:controlsFor(s)};
+  return {clue,notes,controls:controlsFor(s),suggested:suggestion(s,timerExpired)};
+}
+// Reads the counters the host has already tapped. Formats the counters can't settle
+// (Word Chain, Zoomed In, Closest Wins, Category Battle) return null.
+function suggestion(s: ChallengeSession, expired: boolean): ChallengePrivate["suggested"] {
+  const {target} = challengeFormats[s.id].levels[s.tier];
+  const verdict = (ok: boolean) => ok ? "SUCCESS" as const : "FAILURE" as const;
+  switch (s.id) {
+    case "same_brain": case "trivia": case "the_connection": case "higher_lower":
+      return s.done ? verdict(s.score >= (s.id === "same_brain" ? 1 : target)) : s.id === "the_connection" && expired ? "FAILURE" : null;
+    case "wavelength": return s.revealed && s.guess !== null && s.target !== null ? verdict(Math.abs(s.target - s.guess) <= target) : null;
+    case "quickfire": case "charades": case "taboo": return s.score >= target ? "SUCCESS" : expired ? "FAILURE" : null;
+    case "the_auction": {
+      if (!s.delivering) return null;
+      const active = s.side === "Active team";
+      if (s.score >= s.bid) return verdict(active);
+      return expired ? verdict(!active) : null;
+    }
+    default: return null;
+  }
 }
 
 export function applyChallengeAction(s: ChallengeSession, payload: ChallengeAction, history?: ChallengeHistory, rng?: Rng) {
@@ -256,7 +271,7 @@ export function applyChallengeAction(s: ChallengeSession, payload: ChallengeActi
   let resetTimer = false;
   switch (control.action) {
     case "match": s.done = true; s.score = 1; break;
-    case "guess": s.guess = value!; break;
+    case "guess": s.guess = value!; s.revealed = true; s.done = true; break;
     case "reveal":
       s.revealed = true;
       if (id === "wavelength" || id === "zoomed_in") s.done = true;
@@ -266,11 +281,14 @@ export function applyChallengeAction(s: ChallengeSession, payload: ChallengeActi
       s.pack = choosePack("closest_wins",history,rng,tier); s.revealed = false; break;
     case "higher":
     case "lower": {
-      const [a,b] = comparisons[pack].items.slice(s.index,s.index+2);
+      const round = comparisons[pack];
+      const [a,b] = round.items.slice(s.index,s.index+2);
       s.call = control.action;
       if ((b[1] > a[1]) === (s.call === "higher")) s.score++;
       else { s.score = 0; s.done = true; }
       if (s.score === target) s.done = true;
+      // A right call moves straight to the next comparison; B becomes the new baseline.
+      if (!s.done) { s.previous = `${b[0]}: ${num(b[1])} ${round.unit} · Correct`; s.index++; s.call = null; }
       break;
     }
     case "active-bid":
@@ -297,6 +315,8 @@ export function applyChallengeAction(s: ChallengeSession, payload: ChallengeActi
           s.index = 0;
         }
       } else if (id === "trivia" || id === "the_connection") {
+        const answer = id === "trivia" ? trivia[pack][tier][s.index].answer : connections[pack][tier][s.index].answer;
+        s.previous = `${control.action === "correct" ? "Correct" : "Wrong"} · ${answer}`;
         s.scored = true;
         const rounds = (id === "trivia" ? trivia[pack][tier] : connections[pack][tier]).length;
         const misses = s.index + 1 - s.score;
@@ -305,6 +325,9 @@ export function applyChallengeAction(s: ChallengeSession, payload: ChallengeActi
         s.done = id === "trivia"
           ? s.score >= target || (tier === "RED" ? misses > 0 : misses > rounds - target) || s.index === rounds - 1
           : s.index === rounds - 1;
+        // Finished: show the last answer. Otherwise go straight to the next question.
+        if (s.done) s.revealed = true;
+        else { s.index++; s.scored = false; s.revealed = false; }
       } else s.done = s.score >= (id === "the_auction" ? s.bid : target);
       break;
   }

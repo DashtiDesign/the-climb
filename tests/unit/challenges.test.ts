@@ -70,11 +70,11 @@ describe("social challenge library", () => {
     expect(t.tv().scale?.target).toBeNull();
     expect(() => t.act("reveal")).toThrow();
     for (const invalid of [-1,101,0.5,NaN,Infinity]) expect(() => t.act("guess",invalid)).toThrow();
+    // Locking in the team's number reveals the target in the same tap.
     t.act("guess",0);
-    expect(t.tv().scale).toMatchObject({guess:0,target:null});
-    t.act("reveal");
-    expect(t.tv().scale?.target).toBe(t.s.target);
+    expect(t.tv().scale).toMatchObject({guess:0,target:t.s.target});
     expect(t.tv().reveal).toContain("distance "+t.s.target);
+    expect(t.phone().suggested).toBe(t.s.target! <= 8 ? "SUCCESS" : "FAILURE");
     expect(() => t.act("guess",80)).toThrow();
   });
 
@@ -121,10 +121,13 @@ describe("social challenge library", () => {
     const easy = turn("trivia");
     expect(easy.tv().items).toContain(easy.phone().clue);
     expect(easy.tv().reveal).toBeNull();
-    easy.act("correct"); easy.act("reveal");
-    expect(easy.tv().reveal).toBe(easy.phone().clue);
-    expect(() => easy.act("correct")).toThrow();
-    easy.act("next"); expect(easy.tv().reveal).toBeNull();
+    easy.act("reveal"); expect(easy.tv().reveal).toBe(easy.phone().clue);
+    const firstQuestion = easy.tv().prompt, firstAnswer = easy.phone().clue;
+    // One tap scores the question and moves straight to the next; the TV keeps the last answer.
+    easy.act("correct");
+    expect(easy.tv().prompt).not.toBe(firstQuestion);
+    expect(easy.tv().reveal).toBeNull();
+    expect(easy.tv().previous).toBe("Correct · " + firstAnswer);
     for (const tier of ["YELLOW","RED"] as const) {
       const t = turn("trivia",tier);
       expect(t.tv().items).toEqual([]);
@@ -132,32 +135,34 @@ describe("social challenge library", () => {
     }
     // Red: one miss ends the streak and no further question is offered.
     const hard = turn("trivia","RED");
-    hard.act("correct"); hard.act("next"); hard.act("incorrect");
+    hard.act("correct"); hard.act("incorrect");
     expect(hard.s.done).toBe(true);
     expect(hard.tv().progress).toContain("streak broken");
-    expect(hard.phone().controls.map(c => c.action)).not.toContain("next");
-    expect(() => hard.act("next")).toThrow();
+    expect(hard.phone().controls).toEqual([]);
+    expect(hard.phone().suggested).toBe("FAILURE");
+    expect(() => hard.act("correct")).toThrow();
     // Red: three right in a row completes it within one pack.
     const streak = turn("trivia","RED");
-    streak.act("correct"); streak.act("next"); streak.act("correct"); streak.act("next"); streak.act("correct");
+    streak.act("correct"); streak.act("correct"); streak.act("correct");
     expect(streak.s.done).toBe(true);
     expect(streak.tv().progress).toContain("streak complete");
     expect(streak.s.pack).toBe(0);
+    expect(streak.phone().suggested).toBe("SUCCESS");
   });
 
   it.each(["GREEN","YELLOW"] as const)("ends %s trivia as soon as 2 of 3 is decided", tier => {
     const pass = turn("trivia",tier);
-    pass.act("correct"); pass.act("next"); pass.act("correct");
+    pass.act("correct"); pass.act("correct");
     expect(pass.s.done).toBe(true);
     expect(pass.tv().progress).toContain("target reached");
     const fail = turn("trivia",tier);
-    fail.act("incorrect"); fail.act("next"); expect(fail.s.done).toBe(false);
+    fail.act("incorrect"); expect(fail.s.done).toBe(false);
     fail.act("incorrect");
     expect(fail.s.done).toBe(true);
     expect(fail.tv().progress).toContain("too many misses");
     const decider = turn("trivia",tier);
-    decider.act("correct"); decider.act("next"); decider.act("incorrect"); expect(decider.s.done).toBe(false);
-    decider.act("next"); decider.act("correct"); expect(decider.s.done).toBe(true);
+    decider.act("correct"); decider.act("incorrect"); expect(decider.s.done).toBe(false);
+    decider.act("correct"); expect(decider.s.done).toBe(true);
   });
 
   it("keeps all four Connection clues public and advances between adjudicated sets", () => {
@@ -166,7 +171,7 @@ describe("social challenge library", () => {
     expect(first).toHaveLength(4);
     expect(JSON.stringify(t.tv())).not.toContain(t.phone().clue!);
     t.act("reveal"); expect(t.tv().reveal).toBe(t.phone().clue);
-    t.act("correct"); t.act("next");
+    t.act("correct");
     expect(t.tv().items).not.toEqual(first);
     expect(t.tv().reveal).toBeNull();
     t.act("correct"); expect(t.s.score).toBe(2);
@@ -237,17 +242,26 @@ describe("social challenge library", () => {
         expect(t.tv().items[2]).toBe(b[0]+" · ?");
         expect(t.tv().reveal).toBeNull();
         const guess = b[1]>a[1] ? "higher" : "lower";
-        t.act(guess); expect(t.tv().reveal).toContain("Correct");
-        expect(t.tv().items[2]).not.toContain("?");
-        if (n+1<streak) t.act("next");
+        t.act(guess);
+        if (n+1 < streak) {
+          // A right call moves straight on: B is now the baseline with its value showing.
+          expect(t.tv().previous).toContain("Correct");
+          expect(t.tv().items[1]).toContain(b[0]);
+          expect(t.tv().items[2]).toContain("?");
+        } else {
+          expect(t.tv().reveal).toContain("Correct");
+          expect(t.tv().items[2]).not.toContain("?");
+        }
       }
       expect(t.s.done).toBe(true);
       expect(t.s.score).toBe(streak);
       expect(t.phone().controls).toEqual([]);
+      expect(t.phone().suggested).toBe("SUCCESS");
     }
     const wrongTurn = turn("higher_lower",tier);
     wrongTurn.act("lower");
-    expect(wrongTurn.tv().reveal).toContain("Incorrect");
+    expect(wrongTurn.tv().reveal).toContain("Wrong");
+    expect(wrongTurn.phone().suggested).toBe("FAILURE");
     expect(wrongTurn.phone().controls).toEqual([]);
   });
 });

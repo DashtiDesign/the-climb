@@ -12,6 +12,8 @@ export interface ChallengeView {
   image: { src: string; scale: number; focusX: number; focusY: number } | null;
   durationSeconds: number | null;
   scale: { left: string; right: string; guess: number | null; target: number | null } | null;
+  /** Result of the question just answered, kept on screen after the game moves on. */
+  previous: string | null;
 }
 
 export interface ChallengeAction { action: string; value?: number }
@@ -26,4 +28,6 @@ export interface ChallengePrivate {
   clue: string | null;
   notes: string | null;
   controls: ChallengeControl[];
+  /** What the counters say the result is. A hint only: the host still presses Pass or Fail. */
+  suggested: "SUCCESS" | "FAILURE" | null;
 }

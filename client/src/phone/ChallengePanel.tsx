@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { ChallengeAction, ChallengeControl } from "../../../shared/challenge";
+import type { ChallengeAction, ChallengeControl, ChallengeId } from "../../../shared/challenge";
 import { STEP_DELTA, type TimerView } from "../../../shared/game-events";
 import { ART, Art } from "../components/common";
 import { tierName, type HostControls } from "./controls";
@@ -18,9 +18,9 @@ function Timer({ timer, offset }: { timer: TimerView; offset: number }) {
     aria-label={seconds + ' seconds remaining'}>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</strong>;
 }
 
-function FormatControl({ control, act, primary }: { control: ChallengeControl; act: (a: ChallengeAction) => Promise<boolean>; primary?: boolean }) {
+function NumberControl({ control, act }: { control: ChallengeControl; act: (a: ChallengeAction) => Promise<boolean> }) {
   const [number, setNumber] = useState("");
-  if (control.input === "number") return <form className="host-number" onSubmit={async e => {
+  return <form className="host-number" onSubmit={async e => {
     e.preventDefault();
     if (await act({ action: control.action, value: Number(number) })) setNumber("");
   }}>
@@ -32,16 +32,19 @@ function FormatControl({ control, act, primary }: { control: ChallengeControl; a
       </span>
     </label>
   </form>;
-  return <button className={'btn ' + (primary ? 'btn-sky host-primary-control' : '')} onClick={() => act({ action: control.action })}>{control.label}</button>;
 }
 
-const clueRole: Record<string, { button: string; kicker: string }> = {
+const clueRole: Partial<Record<ChallengeId, { button: string; kicker: string }>> = {
   wavelength: { button: "Show target to the clue-giver", kicker: "Clue-giver only" },
   charades: { button: "Show word to the actor", kicker: "Actor only · act it out, no words" },
   taboo: { button: "Show card to the describer", kicker: "Describer only · don’t say these" },
 };
 // Formats whose clue changes word by word: scoring stays inside the private view.
-const liveClue = new Set(["charades", "taboo"]);
+const liveClue = new Set<ChallengeId>(["charades", "taboo"]);
+// Tone for each tap target in the dock.
+const tone: Record<string, string> = { correct: "btn-green", match: "btn-green", incorrect: "btn-red", higher: "btn-sky", lower: "btn-sky" };
+// Small, optional extras that should not compete with the main taps.
+const minor = (id: ChallengeId, action: string) => action === "reveal" && (id === "trivia" || id === "the_connection");
 
 function PrivateClue({ name, clue, role, progress, controls, act, close }: {
   name: string; clue: string; role?: { kicker: string }; progress: string;
@@ -87,65 +90,83 @@ export function ChallengePanel({ state, dispatch, offset }: HostControls & { off
   const delta = STEP_DELTA[tier];
   const act = (control: ChallengeAction) => dispatch({ type: "challenge-action", control });
   const controls = secret?.controls ?? [];
-  const firstPlain = controls.findIndex(c => !c.input);
+  const taps = controls.filter(c => !c.input && !minor(challenge.id, c.action));
+  const extras = controls.filter(c => !c.input && minor(challenge.id, c.action));
+  const inputs = controls.filter(c => c.input);
+  const suggested = brief ? null : secret?.suggested ?? null;
+  // When only the host holds the phone, show the answer inline: no pop-up between question and tap.
+  const inlineAnswer = !role && secret?.clue;
+  const resolve = (outcome: "SUCCESS" | "FAILURE") => dispatch({ type: "challenge-resolve", outcome });
 
   return <>
     {showClue && secret?.clue && <PrivateClue name={challenge.name} clue={secret.clue} role={role} progress={challenge.progress}
       controls={live && !brief ? controls.filter(c => !c.input) : []} act={act} close={() => setShowClue(false)}/>}
-    <section className={'card col host-challenge ' + tier.toLowerCase()}>
+
+    <section className={'card col host-challenge ' + tier.toLowerCase() + (brief ? '' : ' compact')}>
       <div className="host-challenge-head">
         <Art src={ART.format(challenge.id)} className="host-format-icon"/>
         <div>
-          <div className={'host-tier ' + tier.toLowerCase()}>{tierName(tier)} · {brief ? 'read the rules' : 'in play'}</div>
+          <div className={'host-tier ' + tier.toLowerCase()}>{tierName(tier)} · {brief ? 'read the rules aloud' : 'in play'}</div>
           <h1>{challenge.name}</h1>
+          {!brief && <small className="host-goal-line">To pass: {challenge.goal}</small>}
         </div>
       </div>
-      <p className="host-goal"><small>To pass</small>{challenge.goal}</p>
-      {brief && <p className="host-rules">{challenge.rules}</p>}
-      {!brief && <div className="host-public">
-        <small>On the TV</small>
-        {challenge.prompt && <strong className="host-prompt">{challenge.prompt}</strong>}
-        {challenge.image && (imageFailed ? <p className="error">Image unavailable. Replace this challenge or skip it.</p> :
-          <div className="host-crop"><img src={challenge.image.src} alt="Mystery photograph" style={{
-            transform: 'scale(' + challenge.image.scale + ')', transformOrigin: challenge.image.focusX + '% ' + challenge.image.focusY + '%'
-          }} onError={() => setImageFailed(true)} /></div>)}
-        {challenge.items.length > 0 && <ul className="host-items">{challenge.items.map((item, i) => <li key={i}>{item}</li>)}</ul>}
-        {challenge.scale && <div className="host-scale"><b>{challenge.scale.left}</b><span>0 – 100</span><b>{challenge.scale.right}</b></div>}
-        {challenge.reveal && <p className="host-reveal">{challenge.reveal}</p>}
-      </div>}
+      {brief && <><p className="host-goal"><small>To pass</small>{challenge.goal}</p><p className="host-rules">{challenge.rules}</p></>}
     </section>
-    {secret && (secret.clue || secret.notes) && <section className="card col host-private">
-      <h2>Host notes</h2>
-      {secret.notes && <p>{secret.notes}</p>}
-      {secret.clue && <button className="btn btn-violet" onClick={() => setShowClue(true)}>
-        {role?.button ?? "View private answer"}</button>}
-    </section>}
-    {!brief && <>
-      {state.timer.durationMs > 0 && <section className="card host-timer">
+
+    {!brief && (challenge.progress || state.timer.durationMs > 0) && <section className="card host-status">
+      {challenge.progress && <div className="host-progress">{challenge.progress}</div>}
+      {state.timer.durationMs > 0 && <div className="host-timer-row">
         <Timer timer={state.timer} offset={offset}/>
-        <div className="host-two">
-          <button className="btn" disabled={state.timer.status === "EXPIRED"} onClick={() => dispatch({ type: "timer-control", action: state.timer.status === "RUNNING" ? "PAUSE" : "START" })}>
-            {state.timer.status === "RUNNING" ? "Pause timer" : state.timer.status === "PAUSED" ? "Resume timer" : "Start timer"}</button>
-          <button className="btn" onClick={() => dispatch({ type: "timer-control", action: "RESET" })}>Reset timer</button>
+        <button className="btn btn-sm" disabled={state.timer.status === "EXPIRED"} onClick={() => dispatch({ type: "timer-control", action: state.timer.status === "RUNNING" ? "PAUSE" : "START" })}>
+          {state.timer.status === "RUNNING" ? "Pause timer" : state.timer.status === "PAUSED" ? "Resume timer" : "Start timer"}</button>
+        <button className="btn btn-sm" onClick={() => dispatch({ type: "timer-control", action: "RESET" })}>Reset timer</button>
+      </div>}
+    </section>}
+
+    {!brief && <section className="card col host-question">
+      <small className="host-label">On the TV</small>
+      {challenge.prompt && <strong className="host-prompt">{challenge.prompt}</strong>}
+      {inlineAnswer && <div className="host-answer"><small>Answer · host only</small><b>{secret!.clue}</b>
+        {secret!.notes && <span>{secret!.notes}</span>}</div>}
+      {challenge.image && (imageFailed ? <p className="error">Image unavailable. Replace this challenge or skip it.</p> :
+        <div className="host-crop"><img src={challenge.image.src} alt="Mystery photograph" style={{
+          transform: 'scale(' + challenge.image.scale + ')', transformOrigin: challenge.image.focusX + '% ' + challenge.image.focusY + '%'
+        }} onError={() => setImageFailed(true)} /></div>)}
+      {challenge.items.length > 0 && <ul className="host-items">{challenge.items.map((item, i) => <li key={i}>{item}</li>)}</ul>}
+      {challenge.scale && <div className="host-scale"><b>{challenge.scale.left}</b><span>0 – 100</span><b>{challenge.scale.right}</b></div>}
+      {challenge.previous && <p className={'host-previous ' + (challenge.previous.includes("Wrong") ? 'wrong' : 'right')}>Last: {challenge.previous}</p>}
+      {challenge.reveal && <p className="host-reveal">{challenge.reveal}</p>}
+    </section>}
+
+    {(role || (brief && secret?.notes) || (!inlineAnswer && secret?.notes)) && <section className="card col host-private">
+      {secret?.notes && <p>{secret.notes}</p>}
+      {role && secret?.clue && <button className="btn btn-violet" onClick={() => setShowClue(true)}>{role.button}</button>}
+    </section>}
+
+    {!brief && inputs.length > 0 && <section className="card col host-run">
+      {inputs.map(c => <NumberControl key={c.action} control={c} act={act}/>)}
+    </section>}
+
+    <div className="host-actions">
+      {brief ? <button className="btn btn-primary btn-block" onClick={() => dispatch({ type: "challenge-start" })}>Start challenge</button> : <>
+        {suggested && <p className={'host-verdict ' + (suggested === "SUCCESS" ? 'pass' : 'fail')} role="status">
+          {suggested === "SUCCESS" ? `Looks like a pass. Tap Pass to move ${delta} forward.` : `Looks like a fail. Tap Fail to move ${delta} back.`}</p>}
+        {!suggested && taps.length > 0 && <div className={'host-taps' + (taps.length === 1 ? ' single' : '')}>
+          {taps.map(c => <button key={c.action} className={'btn ' + (tone[c.action] ?? 'btn-sky')} onClick={() => act({ action: c.action })}>{c.label}</button>)}
+        </div>}
+        {!suggested && extras.map(c => <button key={c.action} className="btn btn-sm btn-ghost host-extra" onClick={() => act({ action: c.action })}>{c.label}</button>)}
+        <div className={'host-two host-resolve' + (suggested ? ' decided' : '')}>
+          <button className={'btn ' + (suggested === "FAILURE" ? 'btn-ghost' : 'btn-green') + (suggested === "SUCCESS" ? ' suggested' : '')} onClick={() => resolve("SUCCESS")}>Pass (+{delta})</button>
+          <button className={'btn ' + (suggested === "SUCCESS" ? 'btn-ghost' : 'btn-red') + (suggested === "FAILURE" ? ' suggested' : '')} onClick={() => resolve("FAILURE")}>Fail (−{delta})</button>
         </div>
-        {state.timer.status === "EXPIRED" && <p role="status" className="host-expired">Time’s up. You decide: pass or fail.</p>}
-      </section>}
-      {(controls.length > 0 || challenge.progress) && <section className="card col host-run">
-        <h2>Run the challenge</h2>
-        {challenge.progress && <div className="host-progress">{challenge.progress}</div>}
-        {controls.map((c, i) => <FormatControl key={c.action} control={c} act={act} primary={i === firstPlain}/>)}
-      </section>}
-    </>}
+      </>}
+    </div>
+
+    {/* Escapes for broken or unsuitable content sit below the dock, away from the scoring taps. */}
     <div className="host-secondary">
       <button className="btn btn-sm btn-ghost" onClick={() => dispatch({ type: "challenge-replace" })}>Replace challenge</button>
       <button className="btn btn-sm btn-ghost" onClick={() => dispatch({ type: "challenge-skip" })}>Skip without scoring</button>
-    </div>
-    <div className="host-actions">
-      {brief ? <button className="btn btn-primary btn-block" onClick={() => dispatch({ type: "challenge-start" })}>Start challenge</button> :
-        <div className="host-two">
-          <button className="btn btn-green" onClick={() => dispatch({ type: "challenge-resolve", outcome: "SUCCESS" })}>Pass (+{delta})</button>
-          <button className="btn btn-red" onClick={() => dispatch({ type: "challenge-resolve", outcome: "FAILURE" })}>Fail (−{delta})</button>
-        </div>}
     </div>
   </>;
 }

@@ -160,6 +160,9 @@
   display: inline-block; background: #193e48; color: #fff; border-radius: 2em;
   padding: .24em .8em; font-size: .9em; margin: .6em 0 0; font-variant-numeric: tabular-nums;
 }
+.show-previous { display: flex; align-items: baseline; gap: .5em; margin: .5em 0 0; font-size: .92em; font-weight: 900; color: var(--pass-ink); }
+.show-previous.wrong { color: var(--fail-ink); }
+.show-previous small { font-size: .78em; letter-spacing: .06em; text-transform: uppercase; color: var(--panel-muted); }
 .show-reveal { background: #fff0b0; color: #4b3604; border: 2px solid #f2c84b; animation: popIn .3s ease-out; font-size: 1.12em; }
 
 /* Item layouts */

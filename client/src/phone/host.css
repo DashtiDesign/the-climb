@@ -63,6 +63,11 @@
 .host-goal, .host-reveal { background: var(--cream); padding: 10px 12px; border-radius: 12px; font-weight: 900; }
 .host-goal small { display: block; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; }
 .host-rules { color: var(--ink-soft); }
+/* During play the header shrinks so the question and answer fit above the dock. */
+.host-challenge.compact { padding: 10px 14px; gap: 0; }
+.host-challenge.compact .host-format-icon { width: 44px; height: 44px; }
+.host-challenge.compact h1 { font-size: 22px; margin-top: 2px; }
+.host-goal-line { display: block; font-size: .88rem; line-height: 1.25; margin-top: 2px; }
 .host-public { display: flex; flex-direction: column; gap: 8px; border-top: 2px dashed var(--card-edge); padding-top: 10px; }
 .host-public > small { font-size: .72rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
 .host-prompt, .host-clue { font-size: 1.3rem; line-height: 1.3; }
@@ -74,15 +79,25 @@
 .host-scale { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
 .host-scale span { flex: none; }
 
-.host-timer { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
-.host-time { align-self: center; color: var(--ink); font-size: 3.4rem; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+/* Status strip: score and clock together, so one glance tells you where the team is. */
+.host-status { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; }
+.host-timer-row { display: flex; align-items: center; gap: 8px; }
+.host-timer-row .host-time { margin-right: auto; }
+.host-timer-row .btn-sm { margin: 0; }
+.host-time { color: var(--ink); font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .host-time.urgent { color: #c2570c; }
 .host-time.expired { color: var(--red-dark); }
-.host-expired { text-align: center; font-weight: 900; color: var(--red-dark); }
-
-.host-run h2 { font-size: 20px; }
 .host-progress { background: var(--ink); color: #fff; border-radius: 14px; padding: 10px 14px; font-size: 1.15rem; font-weight: 900; text-align: center; font-variant-numeric: tabular-nums; }
-.host-primary-control { min-height: 64px; font-size: 1.2rem !important; }
+
+.host-question { gap: 10px; }
+.host-label, .host-answer small { font-size: .72rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+.host-answer { display: flex; flex-direction: column; gap: 2px; background: #eee6ff; border-radius: 14px; padding: 10px 14px; border-left: 6px solid var(--violet); }
+.host-answer b { font-size: 1.45rem; line-height: 1.2; color: var(--violet-dark); }
+.host-answer span { font-size: .92rem; color: var(--ink-soft); }
+.host-previous { font-weight: 900; color: var(--green-dark); }
+.host-previous.wrong { color: var(--red-dark); }
+
+.host-run { gap: 10px; }
 .host-number .field { color: var(--ink); font-weight: 900; }
 .host-number-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: start; }
 .host-number-row input { min-width: 0; width: 100%; }
@@ -93,10 +108,26 @@
 .host-secondary .btn { background: rgba(255,255,255,.86); }
 .host-actions {
   position: sticky; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 3;
-  background: rgba(255,255,255,.94); border-radius: 24px; padding: 12px 12px 8px;
+  display: flex; flex-direction: column; gap: 10px;
+  background: rgba(255,255,255,.96); border-radius: 24px; padding: 12px 12px 8px;
   box-shadow: 0 -2px 0 rgba(42,31,92,.06), 0 10px 30px rgba(42,31,92,.28);
 }
-.host-actions .btn { min-height: 64px; font-size: 1.25rem !important; }
+.host-actions .btn { margin-bottom: 4px; }
+/* The format's own taps: the biggest targets on screen. */
+.host-taps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.host-taps.single { grid-template-columns: 1fr; }
+.host-taps .btn { min-height: 64px; font-size: 1.3rem !important; }
+.host-extra { align-self: center; }
+.host-resolve .btn { min-height: 56px; font-size: 1.1rem !important; }
+.host-taps:not(:empty) + .host-resolve .btn, .host-extra + .host-resolve .btn { min-height: 48px; }
+/* Once the counters settle it, the right button grows and pulses; the other stays as an override. */
+.host-verdict { text-align: center; font-weight: 900; font-size: 1.1rem; padding: 10px; border-radius: 14px; }
+.host-verdict.pass { background: #d7f7df; color: var(--green-dark); }
+.host-verdict.fail { background: #ffe0e5; color: var(--red-dark); }
+.host-resolve.decided .btn.suggested { min-height: 68px; font-size: 1.35rem !important; animation: hostNudge 1.6s ease-in-out infinite; }
+.host-resolve.decided .btn-ghost { min-height: 48px; font-size: .95rem !important; }
+@keyframes hostNudge { 50% { transform: scale(1.03); } }
+.reduced-motion .host-resolve .btn.suggested { animation: none; }
 
 /* Private clue handoff */
 .host-handoff { background: #eee6ff; color: var(--ink); width: min(94vw, 520px); max-height: 92dvh; border: 0; }

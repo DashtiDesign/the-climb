@@ -109,6 +109,8 @@ export function ChallengePanel({ game, tier, active, timer, clockOffset }: {
       {game.image && <ImageClue key={game.image.src} image={game.image} />}
       {game.scale && <WavelengthScale scale={game.scale} />}
       <Items game={game} />
+      {game.previous && <p className={`show-previous ${game.previous.includes("Wrong") ? "wrong" : "right"}`}>
+        <small>Last answer</small>{game.previous}</p>}
       {game.reveal && <div className="show-reveal"><small>Answer</small>{game.reveal}</div>}
       {game.progress && <p className="show-progress">{game.progress}</p>}
     </>}
