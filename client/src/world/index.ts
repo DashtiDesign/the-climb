@@ -10,6 +10,9 @@ import { landscape, sea } from "./islands";
 import { animateMotes, looks, makeMotes, skyTexture, type Environs } from "./ambience";
 import { createMascotRig, applyBiomePose } from "./character-motion";
 
+/** How far the in-game camera sits from the active team, relative to each biome's base framing. */
+const FOLLOW_ZOOM = 1.5;
+
 type MountOptions = Parameters<ChaosRenderer["mount"]>[1];
 type Tier = WorldViewModel["board"]["tiles"][number];
 const palette = { START: "#279bd5", GREEN: "#36af79", YELLOW: "#dfac25", RED: "#ef655d", FINISH: "#f5ad32" };
@@ -232,8 +235,10 @@ export function createChaosRenderer(): ChaosRenderer {
     // this check necessary only once on arriving at a new tile.
     const head = position.clone().add(new T.Vector3(0, 0.43, 0));
     const angle = Math.atan2(look.eye[0], look.eye[2]);
-    const distance = look.span / (2 * Math.tan(T.MathUtils.degToRad(43 / 2)));
-    for (const pitch of [0.3, 0.42, 0.55]) {
+    // Follow view sits back and above the active team so more of the trail and nearby teams
+    // stay in frame. Steeper angles are tried first; they also look over trees and hills.
+    const distance = FOLLOW_ZOOM * look.span / (2 * Math.tan(T.MathUtils.degToRad(43 / 2)));
+    for (const pitch of [0.65, 0.78, 0.52, 0.9]) {
       for (const offset of [0, -0.28, 0.3, -0.59, 0.65, -0.95, 1.2, Math.PI]) {
         clearEye.set(
           Math.sin(angle + offset) * Math.cos(pitch),
@@ -246,7 +251,7 @@ export function createChaosRenderer(): ChaosRenderer {
         if (!ray.intersectObject(r.land, false).length) return clearEye.multiplyScalar(distance);
       }
     }
-    return clearEye.set(3, 12, 15);
+    return clearEye.set(3, 12, 15).multiplyScalar(FOLLOW_ZOOM);
   }
   function tick(now: number) {
     if (!gl || disposed) return;
